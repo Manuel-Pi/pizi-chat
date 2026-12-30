@@ -12,8 +12,10 @@ await startDatabase()
 const app = express()
 app.set("trust proxy", "loopback")
 app.use(healthcheckMiddleware, secureHeaderMiddleware({ frameAncestors: JSON.parse(process.env.FRAME_ANCESTORS ?? "[]") }), parserMiddleware(), authenticateMiddleware)
-// pizi-auth-server refuses to show its login page in an iframe
 app.get("/auth/login", (req, res, next) => {
+    // The login ends on SERVER_URL: if it starts on localhost, its cookie stays there and the login fails
+    if(req.headers.host !== new URL(process.env.SERVER_URL).host) return res.redirect(new URL(req.originalUrl, process.env.SERVER_URL).href)
+    // pizi-auth-server refuses to show its login page in an iframe
     if(req.headers["sec-fetch-dest"] !== "iframe" || req.query.prompt) return next()
     res.redirect(`/auth/login?${new URLSearchParams({ returnTo: String(req.query.returnTo), prompt: "none" })}`)
 })

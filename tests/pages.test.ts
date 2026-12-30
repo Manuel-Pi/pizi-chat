@@ -4,6 +4,7 @@ import { getCookie } from "./getCookie"
 
 const [ada, bob] = ["Ada", "Bob"].map(username => new Member({ username }))
 let port: number
+let serverUrl: string
 let server: Bun.Subprocess
 const views: Bun.WebView[] = []
 
@@ -14,8 +15,9 @@ function getFreePort() {
 
 beforeAll(async () => {
     port = getFreePort()
+    serverUrl = `http://chat.pizi.localhost:${port}`
     server = Bun.spawn(["bun", "server.ts"], {
-        env: { ...process.env, NODE_ENV: "production", LOG_LEVEL: "error", PORT: String(port), SERVER_URL: `http://localhost:${port}` },
+        env: { ...process.env, NODE_ENV: "production", LOG_LEVEL: "error", PORT: String(port), SERVER_URL: serverUrl },
         stdout: "inherit",
         stderr: "inherit"
     })
@@ -63,7 +65,7 @@ async function send(view: Bun.WebView, text: string) {
 
 /** Opens this page without a session, until the login server */
 async function getLoginUrl(dest: "document" | "iframe") {
-    let url = new URL(`http://localhost:${port}/rooms/everyone`)
+    let url = new URL(`${serverUrl}/rooms/everyone`)
     while(url.port === String(port)) {
         const { headers } = await fetch(url, { redirect: "manual", headers: { "sec-fetch-dest": dest } })
         url = new URL(headers.get("location")!, url)
@@ -76,6 +78,13 @@ test("someone who is not connected goes to the login server, which shows nothing
     expect(url.origin).toBe(process.env.OAUTH_SERVER_URL)
     expect(url.searchParams.has("prompt")).toBe(false)
     expect((await getLoginUrl("iframe")).searchParams.get("prompt")).toBe("none")
+})
+
+test("a login that starts on another address continues on the right one, where its cookie is needed", async () => {
+    const path = "/auth/login?returnTo=%2Frooms%2Feveryone"
+    const { headers } = await fetch(`http://localhost:${port}${path}`, { redirect: "manual" })
+    expect(headers.get("location")).toBe(serverUrl + path)
+    expect(headers.has("set-cookie")).toBe(false)
 })
 
 test("shows a login button if the login server did not know the user, without asking again", async () => {
