@@ -4,6 +4,7 @@ import { errorMiddleware } from "pizi-server-utils/errors"
 import { logger } from "pizi-server-utils/loggers"
 import { reactRouterAppRouter } from "pizi-server-utils/ssr"
 import { healthcheckMiddleware, parserMiddleware, secureHeaderMiddleware } from "pizi-server-utils/utils"
+import { audioRoute } from "./audioRoute"
 import { startDatabase } from "./database"
 import { startRealtime } from "./realtime"
 
@@ -20,6 +21,7 @@ app.get("/auth/login", (req, res, next) => {
     res.redirect(`/auth/login?${new URLSearchParams({ returnTo: String(req.query.returnTo), prompt: "none" })}`)
 })
 app.use("/auth", loginRouter)
+app.get("/audio/:id", audioRoute)
 app.use(await reactRouterAppRouter(`${import.meta.dirname}/web`))
 app.use(errorMiddleware)
 const server = app.listen(process.env.PORT, () => logger.info(`server started on ${process.env.SERVER_URL}`))

@@ -60,12 +60,13 @@ En local, c'est pareil : `chat.pizi.localhost` et `wars.pizi.localhost`.
 - Un salon est ouvert à tous, ou privé : seuls ses membres savent alors qu'il existe.
 - Une conversation à deux est un salon privé sans nom. Il n'y en a qu'une pour deux personnes.
 - On ne peut inviter que quelqu'un qui a déjà ouvert le chat.
+- Un message vocal dure deux minutes au plus, et prend environ 250 Ko par minute dans la base.
 
 ## Où est quoi
 
 - `server.ts` : le serveur et l'ordre de ses middlewares.
 - `rooms.ts` : les salons, et la seule règle qui dit qui y a accès.
-- `messages.ts` : les messages, et combien ne sont pas lus. `members.ts` : ceux qui ont ouvert le chat.
+- `messages.ts` : les messages, leurs sons, et combien ne sont pas lus. `audioRoute.ts` : l'adresse d'un son. `members.ts` : ceux qui ont ouvert le chat.
 - `realtime.ts` : Socket.io. Tout ce qui s'écrit passe par là ; les pages ne font que lire.
 - `database.ts` : ce que la base contient au démarrage.
 - `web/app/member.server.ts` : qui peut ouvrir les pages.
@@ -74,7 +75,7 @@ En local, c'est pareil : `chat.pizi.localhost` et `wars.pizi.localhost`.
 ## Dans une autre app
 
 ```html
-<iframe src="http://chat.pizi.localhost:3001/" title="Chat"></iframe>
+<iframe src="http://chat.pizi.localhost:3001/" title="Chat" allow="microphone"></iframe>
 ```
 
-L'adresse de l'app doit être dans `FRAME_ANCESTORS`. En local, tous les sous-domaines de `pizi.localhost` y sont déjà.
+Sans `allow="microphone"`, les messages vocaux s'écoutent mais ne s'enregistrent pas. L'adresse de l'app doit être dans `FRAME_ANCESTORS`. En local, tous les sous-domaines de `pizi.localhost` y sont déjà.

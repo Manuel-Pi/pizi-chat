@@ -3,7 +3,7 @@ import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 import { io as connect, type Socket } from "socket.io-client"
 import { Member, MemberDbAdapter } from "../members"
-import { countUnread } from "../messages"
+import { countUnread, findAudio } from "../messages"
 import { startRealtime } from "../realtime"
 import { getCookie } from "./getCookie"
 
@@ -44,10 +44,10 @@ test("a private message only goes to the members of the room", async () => {
     expect(await isTold).toEqual([undefined, "nothing"])
 
     const received = Promise.all([next(bobSocket, "message"), next(eveSocket, "message")])
-    const id = await ask(adaSocket, "send", { roomId, text: "hello" })
+    const id = await ask(adaSocket, "send", { roomId, content: "hello" })
     expect(await received).toEqual([{ id, roomId, authorId: ada.id, text: "hello", sentAt: expect.any(Number) }, "nothing"])
 
-    expect(await ask(eveSocket, "send", { roomId, text: "hello" })).toBeNull()
+    expect(await ask(eveSocket, "send", { roomId, content: "hello" })).toBeNull()
     expect(await ask(eveSocket, "read", roomId)).toBeNull()
 })
 
@@ -55,7 +55,7 @@ test("everybody receives a message of a public room, and reads it only once", as
     const [adaSocket, bobSocket, eveSocket] = sockets
     const countForEve = async () => countUnread((await MemberDbAdapter.findOne(eve.id))!, "everyone")
     const received = Promise.all([next(bobSocket, "message"), next(eveSocket, "message")])
-    await ask(adaSocket, "send", { roomId: "everyone", text: "hello" })
+    await ask(adaSocket, "send", { roomId: "everyone", content: "hello" })
     expect(await received).toMatchObject([{ text: "hello" }, { text: "hello" }])
     expect(await countForEve()).toBe(1)
     expect(await countUnread(ada, "everyone")).toBe(0)
@@ -66,8 +66,25 @@ test("everybody receives a message of a public room, and reads it only once", as
     expect(await countForEve()).toBe(0)
 })
 
+test("only the members of the room can hear a voice message", async () => {
+    const [adaSocket, bobSocket] = sockets
+    const roomId = await ask(adaSocket, "openConversation", bob.id)
+    const received = next(bobSocket, "message")
+    const content = { type: "audio/mp4", data: Buffer.from("sound") }
+    const id = (await ask(adaSocket, "send", { roomId, content }))!
+    const message = await received
+    expect(message).toMatchObject({ id, authorId: ada.id })
+    expect(message).not.toHaveProperty("text")
+
+    expect(await findAudio(bob.id, id)).toMatchObject(content)
+    await expect(findAudio(eve.id, id)).rejects.toThrow("room not found")
+})
+
 test("refuses an empty message, or anything else", async () => {
-    for(const data of [{ roomId: "everyone", text: "  " }, { roomId: { $ne: null }, text: "hello" }, null]) {
+    for(const data of [{ roomId: "everyone", content: "  " }, { roomId: { $ne: null }, content: "hello" }, null,
+        { roomId: "everyone", content: { type: "audio/mp4", data: Buffer.alloc(0) } },
+        // The browsers would open it as a page of the chat
+        { roomId: "everyone", content: { type: "text/html", data: Buffer.from("<script>") } }]) {
         expect(await ask(sockets[0], "send", data)).toBeNull()
     }
 })

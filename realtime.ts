@@ -4,7 +4,7 @@ import { logger } from "pizi-server-utils/loggers"
 import { Server, type Socket } from "socket.io"
 import { z } from "zod"
 import { MemberDbAdapter } from "./members"
-import { markAsRead, sendMessage, toMessageView, type MessageView } from "./messages"
+import { Audio, markAsRead, sendMessage, toMessageView, type MessageView } from "./messages"
 import { createRoom, openConversation, type Room } from "./rooms"
 
 /** What the server sends to the browsers */
@@ -28,9 +28,11 @@ const getUserId = (socket: Socket) => (socket.request as UserRequest).token?.use
 export function startRealtime(httpServer: HttpServer) {
     const io = new Server<any, ServerEvents>(httpServer, {
         serveClient: false,
-        // Only one request for each connection, and a message is never bigger
+        // Only one request for each connection
         transports: ["websocket"],
-        maxHttpBufferSize: 20_000,
+        // The longest voice message takes 500 kB, but an old browser may choose a better quality.
+        // shortcut: sent in one piece, in less than 20 seconds (pingTimeout). Longer ones need an upload with HTTP
+        maxHttpBufferSize: 2_000_000,
         allowRequest: (req, callback) => callback(null, isFromThisSite(req))
     })
     io.engine.use(authenticateMiddleware)
@@ -61,8 +63,8 @@ export function startRealtime(httpServer: HttpServer) {
             })
         }
 
-        listen("send", z.object({ roomId: z.string(), text: z.string() }), async ({ roomId, text }) => {
-            const { room, message } = await sendMessage(userId, roomId, text)
+        listen("send", z.object({ roomId: z.string(), content: z.union([z.string(), Audio]) }), async ({ roomId, content }) => {
+            const { room, message } = await sendMessage(userId, roomId, content)
             to(room).emit("message", toMessageView(message))
             return message.id
         })

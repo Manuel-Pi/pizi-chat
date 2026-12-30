@@ -1,9 +1,11 @@
 import { Fragment, useEffect, useState, type SubmitEvent } from "react"
 import { data, useLoaderData, type LoaderFunctionArgs } from "react-router"
+import { faMicrophone } from "@fortawesome/free-solid-svg-icons/faMicrophone"
 import { faPaperPlane } from "@fortawesome/free-solid-svg-icons/faPaperPlane"
 import { HttpErrors } from "pizi-server-utils/errors"
 import { Button, TextInput } from "pizi-react"
 import { findMessages, toMessageView } from "../../../messages"
+import { AudioRecorder } from "../AudioRecorder"
 import { memberContext } from "../member.server"
 import { RoomHeader } from "../RoomHeader"
 import { ask, socket } from "../socket.client"
@@ -42,7 +44,9 @@ export default function RoomPage() {
                     const isMine = authorId === myId
                     return <article key={id} className={`flex max-w-[80%] flex-col ${isMine ? "items-end self-end" : "items-start self-start"}`}>
                         <span className="text-sm text-muted">{isMine ? "Moi" : members.find(member => member.id === authorId)?.username ?? "?"} · <Time value={sentAt}/></span>
-                        <p className={`m-0 rounded-(--radius-pizi) px-3 py-1 wrap-anywhere whitespace-pre-wrap ${isMine ? "bg-main text-secondary" : "bg-tertiary/20"}`}>{text}</p>
+                        {text === undefined
+                            ? <audio controls preload="metadata" src={`/audio/${id}`} aria-label="Message vocal" className="max-w-full"/>
+                            : <p className={`m-0 rounded-(--radius-pizi) px-3 py-1 wrap-anywhere whitespace-pre-wrap ${isMine ? "bg-main text-secondary" : "bg-tertiary/20"}`}>{text}</p>}
                     </article>
                 })}
             </div>
@@ -53,19 +57,24 @@ export default function RoomPage() {
 
 function MessageForm({ roomId }: { roomId: string }) {
     const [isSending, setSending] = useState(false)
+    const [isRecording, setRecording] = useState(false)
 
     async function send(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
         const form = event.currentTarget
         setSending(true)
         // If it failed, the text stays there
-        if(await ask("send", { roomId, text: new FormData(form).get("text") })) form.reset()
+        if(await ask("send", { roomId, content: new FormData(form).get("text") })) form.reset()
         setSending(false)
     }
 
-    // While the button is disabled, Enter does not send it a second time
-    return <form onSubmit={send} className="flex items-end gap-2 border-t border-tertiary/30 p-4">
-        <TextInput label="Votre message" name="text" required maxLength={2000} autoComplete="off" className="max-w-none grow"/>
-        <Button type="submit" disabled={isSending} icon={faPaperPlane} aria-label="Envoyer"/>
-    </form>
+    return <>
+        {isRecording && <AudioRecorder roomId={roomId} onEnd={() => setRecording(false)}/>}
+        {/* Hidden, to keep the text. While the button is disabled, Enter does not send it a second time */}
+        <form onSubmit={send} hidden={isRecording} className="flex items-end gap-2 border-t border-tertiary/30 p-4">
+            <TextInput label="Votre message" name="text" required maxLength={2000} autoComplete="off" className="max-w-none grow"/>
+            <Button type="button" appearance="border" icon={faMicrophone} aria-label="Enregistrer un message vocal" onClick={() => setRecording(true)}/>
+            <Button type="submit" disabled={isSending} icon={faPaperPlane} aria-label="Envoyer"/>
+        </form>
+    </>
 }

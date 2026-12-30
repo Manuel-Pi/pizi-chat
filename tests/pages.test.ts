@@ -35,8 +35,8 @@ afterAll(() => {
 /** A browser where this user is connected, and comes for the first time. Each one has its own address, so its own cookies */
 async function open(member: Member, path: string) {
     const url = `http://${member.username.toLowerCase()}.pizi.localhost:${port}`
-    // "url: false": never the Chrome of the developer
-    const view = new Bun.WebView({ backend: { type: "chrome", url: false } })
+    // "url: false": never the Chrome of the developer. Its microphone is a fake one, which beeps
+    const view = new Bun.WebView({ backend: { type: "chrome", url: false, argv: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] } })
     views.push(view)
     await view.navigate(`${url}/error`)
     const [name, value] = getCookie(member).split("=")
@@ -118,6 +118,26 @@ test("two members talk to each other", async () => {
     await waitForText(adaView, "1 non lus", "nav")
     await adaView.navigate(`http://ada.pizi.localhost:${port}/`)
     await waitForText(adaView, "1 non lus", "nav")
+}, 30_000)
+
+test("a voice message can be recorded, then heard by the others", async () => {
+    const adaView = await open(ada, "/rooms/everyone")
+    const bobView = await open(bob, "/rooms/everyone")
+    await adaView.click("[aria-label='Enregistrer un message vocal']", { timeout: 3000 })
+    await waitForText(adaView, "0:01", "[role=timer]")
+    await adaView.click("[aria-label='Envoyer le message vocal']", { timeout: 3000 })
+    // The form comes back
+    await waitFor(adaView, "!document.querySelector('[role=timer]')")
+    await waitFor(bobView, "document.querySelector('audio')?.duration >= 1")
+
+    const path = await bobView.evaluate("document.querySelector('audio').getAttribute('src')")
+    const get = (headers: HeadersInit) => fetch(`http://localhost:${port}${path}`, { headers })
+    expect((await get({})).status).toBe(401)
+    const sound = await get({ cookie: getCookie(bob) }).then(response => response.bytes())
+    // Safari asks this first
+    const part = await get({ cookie: getCookie(bob), range: "bytes=0-1" })
+    expect([part.status, part.headers.get("content-range")]).toEqual([206, `bytes 0-1/${sound.length}`])
+    expect(await part.bytes()).toEqual(sound.slice(0, 2))
 }, 30_000)
 
 test("a wrong address gives a 404, and not the messages", async () => {
