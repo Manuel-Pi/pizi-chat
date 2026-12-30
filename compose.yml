@@ -1,0 +1,15 @@
+# The database, on your computer only
+services:
+  mongo:
+    image: mongo:8
+    # Not the port of pizi-auth-server: both run at the same time
+    command: --replSet rs0 --port 27018
+    ports: ["127.0.0.1:27018:27018"]
+    volumes: ["mongo:/data/db"]
+    healthcheck: # the transactions need a replica set: this creates it the first time
+      test: >-
+        mongosh --port 27018 --quiet --eval "try { rs.status() } catch { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'localhost:27018' }] }) }"
+      interval: 5s
+
+volumes:
+  mongo:
