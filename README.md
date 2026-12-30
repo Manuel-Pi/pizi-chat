@@ -45,10 +45,25 @@ En local, c'est pareil : `chat.pizi.localhost` et `wars.pizi.localhost`.
 - `localhost` seul : toutes les apps partagent le même cookie, et se déconnectent entre elles.
 - `chat.localhost` et `wars.localhost` : pour le navigateur, ce sont deux sites différents.
 
+## Les salons
+
+- Le salon « Tout le monde » existe toujours.
+- Un salon est ouvert à tous, ou privé : seuls ses membres savent alors qu'il existe.
+- Une conversation à deux est un salon privé sans nom. Il n'y en a qu'une pour deux personnes.
+- On ne peut inviter que quelqu'un qui a déjà ouvert le chat.
+
+## Où est quoi
+
+- `server.ts` : le serveur et l'ordre de ses middlewares.
+- `rooms.ts` : les salons, et la seule règle qui dit qui y a accès.
+- `messages.ts` : les messages. `members.ts` : le nom de ceux qui ont ouvert le chat.
+- `database.ts` : ce que la base contient au démarrage.
+- `web/app/routes/` : une page par fichier.
+- `scripts/build.ts` : fabrique `dist`, le seul contenu de l'image Docker.
+
 ## À faire
 
-1. Les salons et les messages.
-2. Le temps réel, avec Socket.io.
-3. Les pages : salons, conversation, messages non lus, présents.
-4. La connexion avec pizi-auth-server.
-5. L'intégration dans une autre app.
+1. Le temps réel, avec Socket.io.
+2. Les pages : salons, conversation, messages non lus, présents.
+3. La connexion avec pizi-auth-server.
+4. L'intégration dans une autre app.
