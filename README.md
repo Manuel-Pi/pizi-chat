@@ -32,6 +32,7 @@ bun dev
 | `bun run docker` | compile, puis lance le chat et sa base dans Docker |
 | `bun dev` | le serveur, avec les pages compilées à la demande |
 | `bun run build`, puis `bun start` | comme en ligne |
+| `bun run demo` | deux fausses apps avec le bouton du chat, sur http://demo.pizi.localhost:3002 |
 | `bun run test` | types, build, puis les règles, Socket.io et les pages dans Chrome, avec leur propre MongoDB |
 
 ## Se connecter
@@ -75,13 +76,16 @@ En local, c'est pareil : `chat.pizi.localhost` et `wars.pizi.localhost`.
 
 ## Dans une autre app
 
-Une ligne dans sa page HTML :
+Dans le `<body>` de sa page HTML :
 
 ```html
 <script src="http://chat.pizi.localhost:3001/widget.js" defer></script>
+<pizi-chat></pizi-chat>
 ```
 
-Un bouton apparaît en bas à droite, avec le nombre de messages non lus. Il ouvre le chat dans une petite fenêtre.
+Un bouton apparaît en bas à droite, avec le nombre de messages non lus. Il ouvre le chat dans une petite fenêtre. Le CSS de l'app peut le mettre ailleurs, par exemple dans une barre : `pizi-chat { position: static; --size: 36px }`.
+
+Pour le voir, lancez le chat, puis `bun run demo` : une app en plein écran, et une autre avec le `MenuApp` de pizi-react.
 
 - L'adresse de l'app doit être dans `FRAME_ANCESTORS`. En local, tous les sous-domaines de `pizi.localhost` y sont déjà : ouvrez l'app sur `wars.pizi.localhost`, pas sur `localhost`.
 - Si l'app a une `Content-Security-Policy`, elle doit autoriser le chat dans `script-src`, et le chat et pizi-auth-server dans `frame-src`. En local, sans HTTPS, elle ne doit pas avoir `upgrade-insecure-requests`.

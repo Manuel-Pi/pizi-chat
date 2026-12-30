@@ -137,7 +137,7 @@ test("a voice message can be recorded, then heard by the others", async () => {
 }, 30_000)
 
 test("in another app, the button counts the messages while its window is closed", async () => {
-    using app = Bun.serve({ port: 0, fetch: () => new Response(`<!doctype html><script src="http://kim.pizi.localhost:${port}/widget.js" defer></script>`, { headers: { "content-type": "text/html" } }) })
+    using app = Bun.serve({ port: 0, fetch: () => new Response(`<!doctype html><script src="http://kim.pizi.localhost:${port}/widget.js" defer></script><pizi-chat></pizi-chat>`, { headers: { "content-type": "text/html" } }) })
     const bobView = await open(bob, "/rooms/everyone")
     const kimView = await open(new Member({ username: "Kim" }), "/error")
     await send(bobView, "Bienvenue")

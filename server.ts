@@ -20,9 +20,9 @@ app.get("/auth/login", (req, res, next) => {
 })
 app.use("/auth", loginRouter)
 app.get("/audio/:id", audioRoute)
-// The only file for the pages of the other apps
+// The only file for the pages of the other apps. Not "same-site": for Safari, the subdomains of localhost are different sites
 app.get("/widget.js", (req, res, next) => {
-    res.set("Cross-Origin-Resource-Policy", "same-site")
+    res.set("Cross-Origin-Resource-Policy", "cross-origin")
     next()
 })
 app.use(await reactRouterAppRouter(`${import.meta.dirname}/web`))
