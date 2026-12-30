@@ -31,10 +31,8 @@ bun dev
 |---|---|
 | `bun run docker` | compile, puis lance le chat et sa base dans Docker |
 | `bun dev` | le serveur, avec les pages compilées à la demande |
-| `bun run build`, puis `bun start` | comme en ligne, avec Node : `dist` contient tout, sans `node_modules` à installer |
-| `bun run test` | types, build, puis `dist` avec Node et son propre MongoDB |
-
-Bun ne sert qu'à développer : le code du serveur et des pages n'utilise rien de Bun.
+| `bun run build`, puis `bun start` | comme en ligne |
+| `bun run test` | types, build, puis les règles, Socket.io et les pages dans Chrome, avec leur propre MongoDB |
 
 ## Se connecter
 
@@ -65,7 +63,6 @@ En local, c'est pareil : `chat.pizi.localhost` et `wars.pizi.localhost`.
 - `database.ts` : ce que la base contient au démarrage.
 - `devLogin.ts` : la connexion provisoire de `bun dev`.
 - `web/app/routes/` : une page par fichier. `chat.tsx` contient la liste des salons et reçoit le temps réel pour les autres.
-- `scripts/build.ts` : fabrique `dist`, le seul contenu de l'image Docker.
 
 ## À faire
 

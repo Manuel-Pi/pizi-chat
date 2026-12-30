@@ -14,7 +14,7 @@ function getFreePort() {
 
 beforeAll(async () => {
     port = getFreePort()
-    server = Bun.spawn(["node", "dist/server.js"], {
+    server = Bun.spawn(["bun", "server.ts"], {
         env: { ...process.env, NODE_ENV: "production", LOG_LEVEL: "error", PORT: String(port), SERVER_URL: `http://localhost:${port}` },
         stdout: "inherit",
         stderr: "inherit"

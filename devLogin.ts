@@ -16,7 +16,7 @@ export async function openSession(userId: string) {
 
 /**
  * Connects anybody with only a name, to try the chat until the login of pizi-auth-server is ready.
- * Only for `bun dev`: this file is not in dist.
+ * Only for `bun dev`: see server.ts.
  */
 export async function devLogin(req: Request, res: Response) {
     const username = String(req.query.username).trim()
