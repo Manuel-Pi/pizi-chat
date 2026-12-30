@@ -14,12 +14,22 @@ Avec [Bun](https://bun.sh) 1.5 et Docker :
 ```bash
 bun install
 cp .env.example .env
-docker compose up -d --wait   # MongoDB
-bun dev                       # http://chat.pizi.localhost:3001
+bun run docker   # http://chat.pizi.localhost:3001
+```
+
+Le chat et sa base tournent alors dans Docker, à côté de pizi-auth-server : les ports sont différents. Pour les arrêter : `docker compose stop`.
+
+Pour développer, seule la base est dans Docker, et les pages se mettent à jour toutes seules :
+
+```bash
+docker compose stop chat               # il utilise le même port
+docker compose up -d --wait mongo
+bun dev
 ```
 
 | Commande | |
 |---|---|
+| `bun run docker` | compile, puis lance le chat et sa base dans Docker |
 | `bun dev` | le serveur, avec les pages compilées à la demande |
 | `bun run build`, puis `bun start` | comme en ligne, avec Node : `dist` contient tout, sans `node_modules` à installer |
 | `bun run test` | types, build, puis `dist` avec Node et son propre MongoDB |

@@ -6,6 +6,7 @@
     "dev": "NODE_ENV=development bun --watch server.ts",
     "build": "bun scripts/build.ts",
     "start": "NODE_ENV=production node --env-file-if-exists=.env dist/server.js",
+    "docker": "bun run build && docker compose up --build -d --wait",
     "test": "bun check && bun run build && bun --env-file=.env.example test"
   },
   "dependencies": {
