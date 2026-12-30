@@ -1,0 +1,86 @@
+import type { IncomingMessage, Server as HttpServer } from "node:http"
+import { authenticateMiddleware, type UserRequest } from "pizi-server-utils/auth"
+import { logger } from "pizi-server-utils/loggers"
+import { Server, type Socket } from "socket.io"
+import { z } from "zod"
+import { MemberDbAdapter } from "./members"
+import { markAsRead, sendMessage, toMessageView, type MessageView } from "./messages"
+import { createRoom, openConversation, type Room } from "./rooms"
+
+/** What the server sends to the browsers */
+export interface ServerEvents {
+    message: (message: MessageView) => void
+    /** The user has a new room: the page must load the list again */
+    rooms: () => void
+    /** This room has no unread message anymore: the user may have several pages open */
+    read: (roomId: string) => void
+    /** The ids of all the connected users */
+    online: (userIds: string[]) => void
+}
+
+// The browser sends the cookie even if the socket is opened by another app of the same domain
+function isFromThisSite({ headers: { origin, host } }: IncomingMessage) {
+    return !origin || URL.parse(origin)?.host === host
+}
+
+const getUserId = (socket: Socket) => (socket.request as UserRequest).token?.user.id as string | undefined
+
+export function startRealtime(httpServer: HttpServer) {
+    const io = new Server<any, ServerEvents>(httpServer, {
+        serveClient: false,
+        // Only one request for each connection, and a message is never bigger
+        transports: ["websocket"],
+        maxHttpBufferSize: 20_000,
+        allowRequest: (req, callback) => callback(null, isFromThisSite(req))
+    })
+    io.engine.use(authenticateMiddleware)
+    io.use(async (socket, next) => {
+        const userId = getUserId(socket)
+        const member = userId && await MemberDbAdapter.findOne(userId).catch(e => logger.error(e))
+        next(member ? undefined : new Error("not connected"))
+    })
+
+    const showOnline = () => io.emit("online", [...new Set([...io.sockets.sockets.values()].map(socket => getUserId(socket)!))])
+    /** The members at this moment, not the ones of the connection */
+    const to = ({ memberIds }: Room) => memberIds ? io.to(memberIds) : io
+
+    io.on("connection", socket => {
+        const userId = getUserId(socket)!
+        socket.join(userId)
+        socket.on("disconnect", showOnline)
+        showOnline()
+
+        /** Answers with the id of what was changed, or null if it failed */
+        function listen<T>(event: string, schema: z.ZodType<T>, change: (data: T) => Promise<string>) {
+            socket.on(event, async (data: unknown, answer: unknown) => {
+                const id = await schema.parseAsync(data).then(change).catch(e => {
+                    logger.error(e)
+                    return null
+                })
+                if(typeof answer === "function") answer(id)
+            })
+        }
+
+        listen("send", z.object({ roomId: z.string(), text: z.string() }), async ({ roomId, text }) => {
+            const { room, message } = await sendMessage(userId, roomId, text)
+            to(room).emit("message", toMessageView(message))
+            return message.id
+        })
+        listen("read", z.string(), async roomId => {
+            await markAsRead(userId, roomId)
+            io.to(userId).emit("read", roomId)
+            return roomId
+        })
+        listen("createRoom", z.object({ name: z.string(), memberIds: z.array(z.string()).optional() }), async ({ name, memberIds }) => {
+            const room = await createRoom(userId, name, memberIds)
+            to(room).emit("rooms")
+            return room.id
+        })
+        listen("openConversation", z.string(), async otherId => {
+            const room = await openConversation(userId, otherId)
+            to(room).emit("rooms")
+            return room.id
+        })
+    })
+    return io
+}
