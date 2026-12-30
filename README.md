@@ -36,6 +36,10 @@ bun dev
 
 Bun ne sert qu'à développer : le code du serveur et des pages n'utilise rien de Bun.
 
+## Se connecter
+
+La connexion avec pizi-auth-server n'est pas encore là. Avec `bun dev` seulement, un nom suffit : ouvrez http://chat.pizi.localhost:3001. Pour discuter à deux, prenez un autre navigateur, ou l'adresse http://bob.pizi.localhost:3001, qui a son propre cookie.
+
 ## Les adresses
 
 Les apps doivent être des sous-domaines d'un même domaine (`chat.exemple.com`, `wars.exemple.com`). Sinon, le navigateur n'envoie pas le cookie de connexion dans l'iframe.
@@ -56,14 +60,14 @@ En local, c'est pareil : `chat.pizi.localhost` et `wars.pizi.localhost`.
 
 - `server.ts` : le serveur et l'ordre de ses middlewares.
 - `rooms.ts` : les salons, et la seule règle qui dit qui y a accès.
-- `messages.ts` : les messages. `members.ts` : le nom de ceux qui ont ouvert le chat.
+- `messages.ts` : les messages, et combien ne sont pas lus. `members.ts` : ceux qui ont ouvert le chat.
+- `realtime.ts` : Socket.io. Tout ce qui s'écrit passe par là ; les pages ne font que lire.
 - `database.ts` : ce que la base contient au démarrage.
-- `web/app/routes/` : une page par fichier.
+- `devLogin.ts` : la connexion provisoire de `bun dev`.
+- `web/app/routes/` : une page par fichier. `chat.tsx` contient la liste des salons et reçoit le temps réel pour les autres.
 - `scripts/build.ts` : fabrique `dist`, le seul contenu de l'image Docker.
 
 ## À faire
 
-1. Le temps réel, avec Socket.io.
-2. Les pages : salons, conversation, messages non lus, présents.
-3. La connexion avec pizi-auth-server.
-4. L'intégration dans une autre app.
+1. La connexion avec pizi-auth-server.
+2. L'intégration dans une autre app.

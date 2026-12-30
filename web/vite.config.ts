@@ -5,8 +5,8 @@ import { defineConfig } from "vite"
 
 export default defineConfig({
     plugins: [tailwindcss(), reactRouter(), piziServerUtils()],
-    // Without it, the first page of the dev server does not respond
-    optimizeDeps: { include: ["pizi-react"] },
+    // Without them, the first pages of the dev server do not respond, or load twice
+    optimizeDeps: { include: ["pizi-react", "socket.io-client"] },
     // Not the default port: pizi-auth-server uses it, and both run at the same time
     server: { ws: { port: 24679 } }
 })

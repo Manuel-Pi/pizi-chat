@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router"
-import { ErrorScreen } from "pizi-react"
+import { Alerts, ErrorScreen } from "pizi-react"
 import "./app.css"
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -14,6 +14,8 @@ export function Layout({ children }: { children: ReactNode }) {
         </head>
         <body>
             {children}
+            {/* At the top: the field to write a message is at the bottom */}
+            <Alerts closeLabel="Fermer" className="top-4 bottom-auto"/>
             <ScrollRestoration/>
             <Scripts/>
         </body>
