@@ -1,5 +1,5 @@
 import type { IncomingMessage, Server as HttpServer } from "node:http"
-import { authenticateMiddleware, type UserRequest } from "pizi-server-utils/auth"
+import { authenticateSocketMiddleware, type UserRequest } from "pizi-server-utils/auth"
 import { logger } from "pizi-server-utils/loggers"
 import { Server, type Socket } from "socket.io"
 import { z } from "zod"
@@ -35,7 +35,7 @@ export function startRealtime(httpServer: HttpServer) {
         maxHttpBufferSize: 2_000_000,
         allowRequest: (req, callback) => callback(null, isFromThisSite(req))
     })
-    io.engine.use(authenticateMiddleware)
+    io.use(authenticateSocketMiddleware())
     io.use(async (socket, next) => {
         const userId = getUserId(socket)
         const member = userId && await MemberDbAdapter.findOne(userId).catch(e => logger.error(e))

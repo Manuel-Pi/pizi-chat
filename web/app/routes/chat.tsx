@@ -52,7 +52,11 @@ export default function Chat() {
             // What came between the loader and the connection, or while it was lost
             revalidate()
         })
-        socket.on("disconnect", () => setOffline(true))
+        socket.on("disconnect", () => {
+            setOffline(true)
+            // Closed by the server, for example because the session is closed: Socket.io does not try again by itself
+            if(!socket.active) socket.connect()
+        })
         // The server refused: the session is closed, and the loader goes to the login page
         socket.on("connect_error", () => { if(!socket.active) revalidate() })
         socket.on("rooms", revalidate)
