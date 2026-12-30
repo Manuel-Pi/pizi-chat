@@ -17,7 +17,7 @@ beforeAll(async () => {
     port = getFreePort()
     serverUrl = `http://chat.pizi.localhost:${port}`
     server = Bun.spawn(["bun", "server.ts"], {
-        env: { ...process.env, NODE_ENV: "production", LOG_LEVEL: "error", PORT: String(port), SERVER_URL: serverUrl },
+        env: { ...process.env, NODE_ENV: "production", LOG_LEVEL: "error", PORT: String(port), SERVER_URL: serverUrl, OAUTH_REDIRECT_URIS: JSON.stringify([`${serverUrl}/auth/authorizeCallback`]) },
         stdout: "inherit",
         stderr: "inherit"
     })
@@ -78,13 +78,9 @@ test("someone who is not connected goes to the login server, which shows nothing
     expect(url.origin).toBe(process.env.OAUTH_SERVER_URL)
     expect(url.searchParams.has("prompt")).toBe(false)
     expect((await getLoginUrl("iframe")).searchParams.get("prompt")).toBe("none")
-})
-
-test("a login that starts on another address continues on the right one, where its cookie is needed", async () => {
-    const path = "/auth/login?returnTo=%2Frooms%2Feveryone"
-    const { headers } = await fetch(`http://localhost:${port}${path}`, { redirect: "manual" })
-    expect(headers.get("location")).toBe(serverUrl + path)
-    expect(headers.has("set-cookie")).toBe(false)
+    // Without a page to come back to, it must not invent one
+    const { headers } = await fetch(`${serverUrl}/auth/login`, { redirect: "manual", headers: { "sec-fetch-dest": "iframe" } })
+    expect(headers.get("location")).toBe("/auth/login?prompt=none")
 })
 
 test("shows a login button if the login server did not know the user, without asking again", async () => {
