@@ -1,7 +1,8 @@
 import type { ReactNode } from "react"
-import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router"
+import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation, useRouteError } from "react-router"
 import { Alerts, ErrorScreen } from "pizi-react"
 import "./app.css"
+import { Login } from "./Login"
 
 export function Layout({ children }: { children: ReactNode }) {
     return <html lang="fr">
@@ -23,6 +24,10 @@ export function Layout({ children }: { children: ReactNode }) {
 }
 
 export function ErrorBoundary() {
+    const error = useRouteError()
+    const { pathname } = useLocation()
+    // Only in an iframe: see member.server.ts
+    if(isRouteErrorResponse(error) && error.status === 401) return <Login message="Vous n'êtes pas connecté." returnTo={pathname} target="_blank"/>
     return <ErrorScreen title="Oups !" notFoundMessage="Cette page n'existe pas." errorMessage="Une erreur inattendue est survenue." homeLabel="Retour à l'accueil"/>
 }
 

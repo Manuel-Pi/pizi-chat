@@ -1,13 +1,14 @@
-import { createContext, redirect, type MiddlewareFunction } from "react-router"
+import { createContext, data, redirectDocument, type MiddlewareFunction } from "react-router"
 import { userContext } from "pizi-server-utils/ssr"
-import { MemberDbAdapter, type Member } from "../../members"
+import { getMember, type Member } from "../../members"
 
 /** The connected user. Only in the pages under chat.tsx */
 export const memberContext = createContext<Member>()
 
-export const requireMember: MiddlewareFunction<Response> = async ({ context }) => {
+export const requireMember: MiddlewareFunction<Response> = async ({ context, url }) => {
     const user = context.get(userContext)
-    const member = user && await MemberDbAdapter.findOne(user.id)
-    if(!member) throw redirect("/login")
-    context.set(memberContext, member)
+    if(user) return context.set(memberContext, await getMember({ id: user.id, username: user.username }))
+    // In an iframe, pizi-auth-server cannot ask the password: trying again would never end
+    if(url.searchParams.get("error") === "login_required") throw data(null, { status: 401 })
+    throw redirectDocument(`/auth/login?${new URLSearchParams({ returnTo: url.pathname })}`)
 }

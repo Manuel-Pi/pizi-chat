@@ -2,10 +2,10 @@ import { afterAll, beforeAll, expect, test } from "bun:test"
 import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 import { io as connect, type Socket } from "socket.io-client"
-import { openSession } from "../devLogin"
 import { Member, MemberDbAdapter } from "../members"
 import { countUnread } from "../messages"
 import { startRealtime } from "../realtime"
+import { getCookie } from "./getCookie"
 
 const server = createServer()
 const io = startRealtime(server)
@@ -22,7 +22,6 @@ async function open(extraHeaders: Record<string, string>) {
     return socket
 }
 
-const getCookie = async ({ id }: Member) => (await openSession(id)).split(";")[0]
 const ask = (socket: Socket, event: string, data: unknown): Promise<string | null> => socket.timeout(1000).emitWithAck(event, data)
 /** The next event, or "nothing" if the server had the time to send it but did not */
 const next = (socket: Socket, event: string) => Promise.race([
@@ -33,7 +32,7 @@ const next = (socket: Socket, event: string) => Promise.race([
 beforeAll(async () => {
     await new Promise<void>(resolve => server.listen(0, resolve))
     for(const member of [ada, bob, eve]) await MemberDbAdapter.save(member)
-    sockets = await Promise.all([ada, bob, eve].map(async member => open({ cookie: await getCookie(member) })))
+    sockets = await Promise.all([ada, bob, eve].map(member => open({ cookie: getCookie(member) })))
 })
 
 afterAll(() => io.close())
@@ -77,7 +76,7 @@ test("shows who is there", async () => {
     const kim = new Member({ username: "kim" })
     await MemberDbAdapter.save(kim)
     const isIn = next(sockets[0], "online")
-    const socket = await open({ cookie: await getCookie(kim) })
+    const socket = await open({ cookie: getCookie(kim) })
     expect(await isIn).toContain(kim.id)
     const isOut = next(sockets[0], "online")
     socket.close()
@@ -86,5 +85,5 @@ test("shows who is there", async () => {
 
 test("refuses someone who is not connected, and the page of another site", async () => {
     await expect(open({})).rejects.toThrow("not connected")
-    await expect(open({ cookie: await getCookie(ada), origin: "http://wars.pizi.localhost" })).rejects.toThrow()
+    await expect(open({ cookie: getCookie(ada), origin: "http://wars.pizi.localhost" })).rejects.toThrow()
 })

@@ -17,7 +17,7 @@ cp .env.example .env
 bun run docker   # http://chat.pizi.localhost:3001
 ```
 
-Le chat et sa base tournent alors dans Docker, à côté de pizi-auth-server : les ports sont différents. Pour les arrêter : `docker compose stop`.
+Le chat et sa base tournent alors dans Docker, à côté de pizi-auth-server : les ports sont différents. Pour les arrêter : `docker compose stop`. Le conteneur lit ce dossier : après un changement ou un `bun run build`, relancez `bun run docker`.
 
 Pour développer, seule la base est dans Docker, et les pages se mettent à jour toutes seules :
 
@@ -36,7 +36,14 @@ bun dev
 
 ## Se connecter
 
-La connexion avec pizi-auth-server n'est pas encore là. Avec `bun dev` seulement, un nom suffit : ouvrez http://chat.pizi.localhost:3001. Pour discuter à deux, prenez un autre navigateur, ou l'adresse http://bob.pizi.localhost:3001, qui a son propre cookie.
+Le chat n'a ni comptes ni mots de passe : c'est pizi-auth-server qui connecte. Une seule fois, dans son admin (« Toutes les apps », puis « Nouvelle app ») :
+
+1. Nom : `pizi-chat`. Adresse de retour : `http://chat.pizi.localhost:3001/auth/authorizeCallback`.
+2. Copiez le secret dans `OAUTH_CLIENT_SECRET` du `.env`, puis relancez le chat.
+
+pizi-auth-server doit tourner. Pour discuter à deux, ouvrez une fenêtre de navigation privée.
+
+Dans une iframe, la page de connexion ne s'affiche jamais. Quelqu'un de déjà connecté à pizi-auth-server entre directement ; les autres voient un bouton, qui ouvre la connexion dans un nouvel onglet.
 
 ## Les adresses
 
@@ -61,10 +68,13 @@ En local, c'est pareil : `chat.pizi.localhost` et `wars.pizi.localhost`.
 - `messages.ts` : les messages, et combien ne sont pas lus. `members.ts` : ceux qui ont ouvert le chat.
 - `realtime.ts` : Socket.io. Tout ce qui s'écrit passe par là ; les pages ne font que lire.
 - `database.ts` : ce que la base contient au démarrage.
-- `devLogin.ts` : la connexion provisoire de `bun dev`.
+- `web/app/member.server.ts` : qui peut ouvrir les pages.
 - `web/app/routes/` : une page par fichier. `chat.tsx` contient la liste des salons et reçoit le temps réel pour les autres.
 
-## À faire
+## Dans une autre app
 
-1. La connexion avec pizi-auth-server.
-2. L'intégration dans une autre app.
+```html
+<iframe src="http://chat.pizi.localhost:3001/" title="Chat"></iframe>
+```
+
+L'adresse de l'app doit être dans `FRAME_ANCESTORS`. En local, tous les sous-domaines de `pizi.localhost` y sont déjà.

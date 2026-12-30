@@ -11,13 +11,17 @@ services:
       NODE_ENV: production
       # The database gives its address as localhost, which is the container itself here: do not follow it
       MONGO_URL: mongodb://mongo:27018/?directConnection=true
-    # The address of pizi-auth-server in the browser also works from the container
-    extra_hosts: ["auth.pizi.localhost:host-gateway"]
     ports: ["127.0.0.1:3001:3001"]
     depends_on: { mongo: { condition: service_healthy } }
     healthcheck:
       test: ["CMD", "bun", "-e", "fetch('http://localhost:3001/healthz').then(({ ok }) => process.exit(ok ? 0 : 1))"]
       interval: 5s
+
+  # For the fetch() of Bun, auth.pizi.localhost is always the container itself, even with extra_hosts
+  auth-relay:
+    image: alpine/socat
+    network_mode: service:chat
+    command: TCP-LISTEN:3000,fork,reuseaddr TCP:host.docker.internal:3000
 
   mongo:
     image: mongo:8

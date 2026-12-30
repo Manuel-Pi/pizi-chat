@@ -13,6 +13,15 @@ export class Member extends Model({
 
 export const MemberDbAdapter = createDBAdapter(Member)
 
+/** Created the first time. The name may change in pizi-auth-server */
+export async function getMember({ id, username }: Pick<Member, "id" | "username">) {
+    const member = await MemberDbAdapter.findOne(id)
+    if(member?.username === username) return member
+    const newMember = new Member({ ...member, id, username })
+    await MemberDbAdapter.save(newMember)
+    return newMember
+}
+
 /** Only this field: the member may read two rooms at the same time */
 export async function saveReadAt(userId: string, roomId: string) {
     await mongoService.db!.collection("Members").updateOne({ id: userId }, { $set: { [`readAt.${roomId}`]: new Date() } })

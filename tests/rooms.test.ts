@@ -1,6 +1,6 @@
 import { beforeAll, expect, test } from "bun:test"
-import { Member, MemberDbAdapter } from "../members"
-import { findMessages, Message, MessageDbAdapter, sendMessage } from "../messages"
+import { getMember, Member, MemberDbAdapter } from "../members"
+import { countUnread, findMessages, markAsRead, Message, MessageDbAdapter, sendMessage } from "../messages"
 import { createRoom, findRooms, openConversation } from "../rooms"
 
 const [ada, bob, eve] = ["ada", "bob", "eve"].map(username => new Member({ username }))
@@ -47,4 +47,17 @@ test("gives the last 50 messages, the newest at the end", async () => {
     for(let n = 0; n < 60; n++) await MessageDbAdapter.save(new Message({ roomId: room.id, authorId: ada.id, text: `${n}`, sentAt: new Date(n) }))
     const messages = await findMessages(ada.id, room.id)
     expect(messages.map(({ text }) => Number(text))).toEqual(Array.from({ length: 50 }, (_, n) => n + 10))
+})
+
+test("a member who changes their name keeps what they have read", async () => {
+    const kim = await getMember({ id: crypto.randomUUID(), username: "kim" })
+    const room = await openConversation(ada.id, kim.id)
+    await sendMessage(ada.id, room.id, "hello")
+    expect(await countUnread(kim, room.id)).toBe(1)
+    await markAsRead(kim.id, room.id)
+
+    const renamed = await getMember({ id: kim.id, username: "kimberly" })
+    expect(renamed.username).toBe("kimberly")
+    expect(await countUnread(renamed, room.id)).toBe(0)
+    expect(await MemberDbAdapter.count({ id: kim.id })).toBe(1)
 })

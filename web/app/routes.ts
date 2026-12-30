@@ -6,5 +6,5 @@ export default [
         route("rooms/new", "routes/newRoom.tsx"),
         route("rooms/:id", "routes/room.tsx")
     ]),
-    route("login", "routes/login.tsx")
+    route("error", "routes/loginError.tsx")
 ] satisfies RouteConfig

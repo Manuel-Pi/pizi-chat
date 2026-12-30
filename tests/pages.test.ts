@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test"
-import { openSession } from "../devLogin"
-import { Member, MemberDbAdapter } from "../members"
+import { Member } from "../members"
+import { getCookie } from "./getCookie"
 
 const [ada, bob] = ["Ada", "Bob"].map(username => new Member({ username }))
 let port: number
@@ -30,15 +30,14 @@ afterAll(() => {
     server?.kill()
 })
 
-/** A browser where this member is connected. Each one has its own address, so its own cookies */
+/** A browser where this user is connected, and comes for the first time. Each one has its own address, so its own cookies */
 async function open(member: Member, path: string) {
-    await MemberDbAdapter.save(member)
     const url = `http://${member.username.toLowerCase()}.pizi.localhost:${port}`
     // "url: false": never the Chrome of the developer
     const view = new Bun.WebView({ backend: { type: "chrome", url: false } })
     views.push(view)
-    await view.navigate(`${url}/login`)
-    const [name, value] = (await openSession(member.id)).split(";")[0].split("=")
+    await view.navigate(`${url}/error`)
+    const [name, value] = getCookie(member).split("=")
     await view.cdp("Network.setCookie", { name, value, url, path: "/", secure: true, httpOnly: true })
     await view.navigate(url + path)
     return view
@@ -62,14 +61,29 @@ async function send(view: Bun.WebView, text: string) {
     await view.press("Enter")
 }
 
-test("someone who is not connected only sees the login page", async () => {
-    for(const path of ["/", "/rooms/everyone"]) {
-        const page = await fetch(`http://localhost:${port}${path}`).then(response => response.text())
-        expect(page).toContain("Vous n&#x27;êtes pas connecté.")
-        expect(page).not.toContain("Tout le monde")
+/** Opens this page without a session, until the login server */
+async function getLoginUrl(dest: "document" | "iframe") {
+    let url = new URL(`http://localhost:${port}/rooms/everyone`)
+    while(url.port === String(port)) {
+        const { headers } = await fetch(url, { redirect: "manual", headers: { "sec-fetch-dest": dest } })
+        url = new URL(headers.get("location")!, url)
     }
-    // It would let anybody in
-    expect((await fetch(`http://localhost:${port}/dev-login?username=ada`)).status).toBe(404)
+    return url
+}
+
+test("someone who is not connected goes to the login server, which shows nothing in an iframe", async () => {
+    const url = await getLoginUrl("document")
+    expect(url.origin).toBe(process.env.OAUTH_SERVER_URL)
+    expect(url.searchParams.has("prompt")).toBe(false)
+    expect((await getLoginUrl("iframe")).searchParams.get("prompt")).toBe("none")
+})
+
+test("shows a login button if the login server did not know the user, without asking again", async () => {
+    const response = await fetch(`http://localhost:${port}/rooms/everyone?error=login_required`, { redirect: "manual" })
+    expect(response.status).toBe(401)
+    const page = await response.text()
+    expect(page).toContain('href="/auth/login?returnTo=%2Frooms%2Feveryone"')
+    expect(page).not.toContain("Tout le monde")
 })
 
 test("two members talk to each other", async () => {
@@ -98,6 +112,5 @@ test("two members talk to each other", async () => {
 }, 30_000)
 
 test("a wrong address gives a 404, and not the messages", async () => {
-    const cookie = (await openSession(ada.id)).split(";")[0]
-    expect((await fetch(`http://localhost:${port}/rooms/unknown`, { headers: { cookie } })).status).toBe(404)
+    expect((await fetch(`http://localhost:${port}/rooms/unknown`, { headers: { cookie: getCookie(ada) } })).status).toBe(404)
 })
