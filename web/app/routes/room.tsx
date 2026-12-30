@@ -28,10 +28,19 @@ export default function RoomPage() {
     const lastId = messages.at(-1)?.id
 
     useEffect(() => {
-        const read = () => { if(document.visibilityState === "visible") socket.emit("read", roomId) }
-        read()
+        let isShown = false
+        const read = () => { if(isShown && document.visibilityState === "visible") socket.emit("read", roomId) }
+        // When widget.js hides this page, visibilityState is still "visible"
+        const observer = new IntersectionObserver(entries => {
+            isShown = entries.at(-1)!.isIntersecting
+            read()
+        })
+        observer.observe(document.documentElement)
         document.addEventListener("visibilitychange", read)
-        return () => document.removeEventListener("visibilitychange", read)
+        return () => {
+            observer.disconnect()
+            document.removeEventListener("visibilitychange", read)
+        }
     }, [roomId, lastId])
 
     // Another room starts again: its text field, and the place in its messages

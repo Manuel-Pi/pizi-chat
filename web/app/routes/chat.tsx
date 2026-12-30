@@ -66,6 +66,10 @@ export default function Chat() {
         return () => { socket.off().disconnect() }
     }, [myId, revalidate])
 
+    // For the button of widget.js, in the app that shows this page
+    const totalUnread = Object.values(unread).reduce((total, count) => total + count, 0)
+    useEffect(() => parent.postMessage({ unread: totalUnread }, "*"), [totalUnread])
+
     // Someone opened the chat for the first time
     const hasNewMember = online.some(id => !members.some(member => member.id === id))
     useEffect(() => { if(hasNewMember) revalidate() }, [hasNewMember, revalidate])

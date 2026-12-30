@@ -136,6 +136,31 @@ test("a voice message can be recorded, then heard by the others", async () => {
     expect(await part.bytes()).toEqual(sound.slice(0, 2))
 }, 30_000)
 
+test("in another app, the button counts the messages while its window is closed", async () => {
+    using app = Bun.serve({ port: 0, fetch: () => new Response(`<!doctype html><script src="http://kim.pizi.localhost:${port}/widget.js" defer></script>`, { headers: { "content-type": "text/html" } }) })
+    const bobView = await open(bob, "/rooms/everyone")
+    const kimView = await open(new Member({ username: "Kim" }), "/error")
+    await send(bobView, "Bienvenue")
+
+    const inWidget = (selector: string) => `document.querySelector("pizi-chat").shadowRoot.querySelector("${selector}")`
+    const count = `${inWidget("span")}.textContent`
+    const click = () => kimView.evaluate(`(${inWidget("button")}.click(), 0)`)
+    await kimView.navigate(`http://wars.pizi.localhost:${app.port}/`)
+    await waitFor(kimView, count)
+    await kimView.evaluate(`(${inWidget("iframe")}.src += "rooms/everyone", 0)`)
+    await click()
+    await waitFor(kimView, `${count} === ""`)
+
+    // Closed, but the room is still open inside: nobody has read this message
+    await click()
+    await send(bobView, "Tu es là ?")
+    await waitFor(kimView, `${count} === "1"`)
+    await Bun.sleep(300)
+    expect(await kimView.evaluate(count)).toBe("1")
+    await click()
+    await waitFor(kimView, `${count} === ""`)
+}, 30_000)
+
 test("a wrong address gives a 404, and not the messages", async () => {
     expect((await fetch(`http://localhost:${port}/rooms/unknown`, { headers: { cookie: getCookie(ada) } })).status).toBe(404)
 })

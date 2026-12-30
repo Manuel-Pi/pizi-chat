@@ -20,6 +20,11 @@ app.get("/auth/login", (req, res, next) => {
 })
 app.use("/auth", loginRouter)
 app.get("/audio/:id", audioRoute)
+// The only file for the pages of the other apps
+app.get("/widget.js", (req, res, next) => {
+    res.set("Cross-Origin-Resource-Policy", "same-site")
+    next()
+})
 app.use(await reactRouterAppRouter(`${import.meta.dirname}/web`))
 app.use(errorMiddleware)
 const server = app.listen(process.env.PORT, () => logger.info(`server started on ${process.env.SERVER_URL}`))

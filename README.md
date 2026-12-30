@@ -3,7 +3,7 @@
 Le chat commun à toutes les apps pizi. Il a son propre serveur et sa propre base, et s'utilise de deux façons :
 
 - seul, sur son adresse ;
-- dans une autre app, avec une iframe. La page parle toujours au serveur du chat, jamais à celui de l'app.
+- dans une autre app, avec un bouton qui ouvre une petite fenêtre. La page parle toujours au serveur du chat, jamais à celui de l'app.
 
 Les comptes sont ceux de [pizi-auth-server](https://github.com/Manuel-Pi/pizi-auth-server). Le serveur vient de [pizi-server-utils](https://github.com/Manuel-Pi/pizi-server-utils), et les composants des pages de [pizi-react](https://github.com/Manuel-Pi/pizi-react).
 
@@ -69,13 +69,19 @@ En local, c'est pareil : `chat.pizi.localhost` et `wars.pizi.localhost`.
 - `messages.ts` : les messages, leurs sons, et combien ne sont pas lus. `audioRoute.ts` : l'adresse d'un son. `members.ts` : ceux qui ont ouvert le chat.
 - `realtime.ts` : Socket.io. Tout ce qui s'écrit passe par là ; les pages ne font que lire.
 - `database.ts` : ce que la base contient au démarrage.
+- `web/public/widget.js` : le bouton pour les autres apps.
 - `web/app/member.server.ts` : qui peut ouvrir les pages.
 - `web/app/routes/` : une page par fichier. `chat.tsx` contient la liste des salons et reçoit le temps réel pour les autres.
 
 ## Dans une autre app
 
+Une ligne dans sa page HTML :
+
 ```html
-<iframe src="http://chat.pizi.localhost:3001/" title="Chat" allow="microphone"></iframe>
+<script src="http://chat.pizi.localhost:3001/widget.js" defer></script>
 ```
 
-Sans `allow="microphone"`, les messages vocaux s'écoutent mais ne s'enregistrent pas. L'adresse de l'app doit être dans `FRAME_ANCESTORS`. En local, tous les sous-domaines de `pizi.localhost` y sont déjà.
+Un bouton apparaît en bas à droite, avec le nombre de messages non lus. Il ouvre le chat dans une petite fenêtre.
+
+- L'adresse de l'app doit être dans `FRAME_ANCESTORS`. En local, tous les sous-domaines de `pizi.localhost` y sont déjà : ouvrez l'app sur `wars.pizi.localhost`, pas sur `localhost`.
+- Si l'app a une `Content-Security-Policy`, elle doit autoriser le chat dans `script-src`, et le chat et pizi-auth-server dans `frame-src`. En local, sans HTTPS, elle ne doit pas avoir `upgrade-insecure-requests`.
