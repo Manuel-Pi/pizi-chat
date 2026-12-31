@@ -107,6 +107,20 @@ test("shows a login button if the login server did not know the user, without as
     expect(page).not.toContain("Général")
 })
 
+test("a tab where the user comes back goes to the login server if the session is closed", async () => {
+    const view = await open(new Member({ username: "Eve", appIds: [] }), "/")
+    await waitForText(view, "1En ligne", "main")
+    const comeBack = () => view.evaluate(`(document.dispatchEvent(new Event("visibilitychange")), 0)`)
+    await comeBack()
+    await Bun.sleep(500)
+    expect(await view.evaluate("location.pathname")).toBe("/")
+
+    await view.cdp("Network.clearBrowserCookies")
+    await comeBack()
+    // Nothing listens on the login server
+    await waitFor(view, "location.protocol === 'chrome-error:'")
+}, 30_000)
+
 test("two members talk to each other", async () => {
     const adaView = await open(ada, "/rooms/chat:everyone")
     const bobView = await open(bob, "/")

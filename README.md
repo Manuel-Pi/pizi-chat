@@ -134,6 +134,8 @@ Le chat n'a ni comptes ni mots de passe : c'est pizi-auth-server qui connecte. U
 
 pizi-auth-server doit tourner. Pour discuter à deux, ouvrez une fenêtre de navigation privée.
 
+Après une déconnexion dans pizi-auth-server, un onglet du chat resté ouvert se déconnecte quand on y revient, et sinon en 5 min 30 au plus.
+
 Dans une iframe, la page de connexion ne s'affiche jamais. Quelqu'un de déjà connecté à pizi-auth-server entre directement ; les autres voient un bouton, qui ouvre la connexion dans un nouvel onglet.
 
 ## Les adresses

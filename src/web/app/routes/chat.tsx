@@ -117,6 +117,18 @@ export default function Chat() {
         return () => { socket.off().disconnect() }
     }, [myId, onlyAppId, appKey, load, navigate])
 
+    // The session may have been closed in another tab, on pizi-auth-server: the loader then goes to the login page
+    useEffect(() => {
+        const check = async () => {
+            if(document.visibilityState !== "visible") return
+            const response = await fetch("/auth/me").catch(() => null)
+            // An error says nothing about the session
+            if(response?.ok && !await response.json()) load()
+        }
+        document.addEventListener("visibilitychange", check)
+        return () => document.removeEventListener("visibilitychange", check)
+    }, [load])
+
     // For the button of widget.js, in the app that shows this page
     const totalUnread = Object.values(unread).reduce((total, count) => total + count, 0)
     useEffect(() => parent.postMessage({ unread: totalUnread }, "*"), [totalUnread])
