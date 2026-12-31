@@ -7,6 +7,7 @@ let port: number
 let serverUrl: string
 let server: Bun.Subprocess
 const views: Bun.WebView[] = []
+const WARS_KEY = "w".repeat(32)
 
 function getFreePort() {
     using socket = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {} } })
@@ -17,7 +18,7 @@ beforeAll(async () => {
     port = getFreePort()
     serverUrl = `http://chat.pizi.localhost:${port}`
     server = Bun.spawn(["bun", "server.ts"], {
-        env: { ...process.env, NODE_ENV: "production", LOG_LEVEL: "error", PORT: String(port), SERVER_URL: serverUrl, OAUTH_REDIRECT_URIS: JSON.stringify([`${serverUrl}/auth/authorizeCallback`]) },
+        env: { ...process.env, NODE_ENV: "production", LOG_LEVEL: "error", APP_KEYS: JSON.stringify({ wars: WARS_KEY }), PORT: String(port), SERVER_URL: serverUrl, OAUTH_REDIRECT_URIS: JSON.stringify([`${serverUrl}/auth/authorizeCallback`]) },
         stdout: "inherit",
         stderr: "inherit"
     })
@@ -180,6 +181,23 @@ test("the address of the chat shows all the apps of the member, who can create a
     await waitForText(adaView, "Stratégie", "h1")
     // Still in the app
     expect(await adaView.evaluate("location.pathname")).toStartWith("/apps/wars/rooms/")
+}, 30_000)
+
+test("the server of an app creates a room, and changes its members", async () => {
+    const put = (body: object, key = WARS_KEY) => fetch(`http://localhost:${port}/api/rooms/partie-12`, {
+        method: "PUT",
+        headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+        body: JSON.stringify(body)
+    }).then(({ status }) => status)
+    const adaView = await open(ada, "/apps/wars")
+    expect(await put({ name: "Partie 12", memberIds: [ada.id] })).toBe(200)
+    await waitForText(adaView, "Partie 12", "nav")
+    expect(await put({ name: "Partie 12", memberIds: [bob.id] })).toBe(200)
+    await waitFor(adaView, "!document.querySelector('nav').textContent.includes('Partie 12')")
+
+    expect(await put({ name: "Partie 12" }, "x".repeat(32))).toBe(401)
+    // It would be open to everybody
+    expect(await put({ name: "Partie 12", members: [ada.id] })).toBe(400)
 }, 30_000)
 
 test("a wrong address gives a 404, and not the messages", async () => {

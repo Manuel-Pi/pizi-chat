@@ -7,6 +7,85 @@ Le chat commun à toutes les apps pizi. Il a son propre serveur et sa propre bas
 
 Les comptes sont ceux de [pizi-auth-server](https://github.com/Manuel-Pi/pizi-auth-server). Le serveur vient de [pizi-server-utils](https://github.com/Manuel-Pi/pizi-server-utils), et les composants des pages de [pizi-react](https://github.com/Manuel-Pi/pizi-react).
 
+## Dans une autre app
+
+### Le bouton
+
+Un bouton en bas à droite, avec le nombre de messages non lus. Il ouvre le chat dans une petite fenêtre.
+
+Avec React :
+
+```bash
+bun add git+ssh://git@github.com/Manuel-Pi/pizi-chat.git
+```
+
+```tsx
+import { PiziChat } from "pizi-chat"
+
+<PiziChat url="https://chat.exemple.com"/>
+```
+
+Sans React, dans le `<body>` :
+
+```html
+<script src="https://chat.exemple.com/widget.js" defer></script>
+<pizi-chat></pizi-chat>
+```
+
+L'app n'a jamais une vieille version : la page demande le bouton au serveur du chat. En local, son adresse est `http://chat.pizi.localhost:3001`.
+
+Pour le mettre ailleurs, par exemple dans une barre :
+
+```tsx
+<PiziChat url="https://chat.exemple.com" className="static [--size:36px]"/>
+```
+
+```css
+pizi-chat { position: static; --size: 36px }
+```
+
+### Les salons de l'app
+
+Chaque app a ses propres salons, sans rien configurer. Son nom est le début de son adresse : `wars` pour `wars.exemple.com`.
+
+- « Tout le monde » est créé à la première visite.
+- Avec le « + », chacun crée un salon public, ou privé en choisissant les invités.
+- Dans l'app, on ne voit que ses salons. Sur l'adresse du chat, on voit ceux de toutes les apps où on a déjà ouvert le chat.
+
+### Créer un salon depuis le serveur de l'app
+
+Choisissez une clé, par exemple avec `openssl rand -hex 32`. Mettez-la dans le `.env` de l'app (ici `CHAT_KEY`) et dans celui du chat :
+
+```bash
+APP_KEYS={"wars":"la clé"}
+```
+
+Un salon public :
+
+```ts
+await fetch("https://chat.exemple.com/api/rooms/strategie", {
+    method: "PUT",
+    headers: { Authorization: `Bearer ${process.env.CHAT_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Stratégie" })
+})
+```
+
+Un salon privé, avec les identifiants des comptes (`token.user.id`) :
+
+```ts
+    body: JSON.stringify({ name: "Partie 12", memberIds: [ada.id, bob.id] })
+```
+
+- `strategie` est choisi par l'app : minuscules, chiffres et tirets. Le même appel une deuxième fois ne crée pas un autre salon, il change son nom et ses membres.
+- La clé reste sur le serveur : dans une page, tout le monde pourrait la lire.
+
+### Si le bouton ne marche pas
+
+- L'adresse de l'app doit être dans `FRAME_ANCESTORS`, dans le `.env` du chat. En local, tous les sous-domaines de `pizi.localhost` y sont déjà : ouvrez l'app sur `wars.pizi.localhost`, pas sur `localhost`.
+- Si l'app a une `Content-Security-Policy`, elle doit autoriser le chat dans `script-src`, et le chat et pizi-auth-server dans `frame-src`. En local, sans HTTPS, elle ne doit pas avoir `upgrade-insecure-requests`.
+
+Pour essayer, lancez le chat, puis `bun run demo` : une app en plein écran, et une autre avec le `MenuApp` de pizi-react.
+
 ## Démarrer
 
 Avec [Bun](https://bun.sh) 1.5 et Docker :
@@ -18,6 +97,8 @@ bun run docker   # http://chat.pizi.localhost:3001
 ```
 
 Le chat et sa base tournent alors dans Docker, à côté de pizi-auth-server : les ports sont différents. Pour les arrêter : `docker compose stop`. Le conteneur lit ce dossier : après un changement ou un `bun run build`, relancez `bun run docker`.
+
+En ligne, installez avec `bun install`, sans `--production` : tout est dans `devDependencies`, pour qu'une app qui importe le bouton n'installe pas le serveur.
 
 Pour développer, seule la base est dans Docker, et les pages se mettent à jour toutes seules :
 
@@ -55,47 +136,21 @@ En local, c'est pareil : `chat.pizi.localhost` et `wars.pizi.localhost`.
 - `localhost` seul : toutes les apps partagent le même cookie, et se déconnectent entre elles.
 - `chat.localhost` et `wars.localhost` : pour le navigateur, ce sont deux sites différents.
 
-## Les salons
+## Les règles des salons
 
-- Le salon « Tout le monde » existe toujours.
-- Un salon est ouvert à tous, ou privé : seuls ses membres savent alors qu'il existe.
-- Une conversation à deux est un salon privé sans nom. Il n'y en a qu'une pour deux personnes.
-- On ne peut inviter que quelqu'un qui a déjà ouvert le chat.
+- Un salon appartient à une app. Il est ouvert à tous dans cette app, ou privé : seuls ses membres savent alors qu'il existe.
+- Une conversation à deux est un salon privé sans nom. Il n'y en a qu'une pour deux personnes dans chaque app.
+- Dans le chat, on ne peut inviter que quelqu'un qui l'a déjà ouvert dans cette app. Le serveur de l'app peut inviter n'importe quel compte.
+- L'adresse du chat a aussi ses propres salons, sous le nom `chat`.
 - Un message vocal dure deux minutes au plus, et prend environ 250 Ko par minute dans la base.
 
 ## Où est quoi
 
 - `server.ts` : le serveur et l'ordre de ses middlewares.
-- `rooms.ts` : les salons, et la seule règle qui dit qui y a accès.
+- `apps.ts` : l'entrée dans une app. `rooms.ts` : les salons, et la seule règle qui dit qui y a accès.
 - `messages.ts` : les messages, leurs sons, et combien ne sont pas lus. `audioRoute.ts` : l'adresse d'un son. `members.ts` : ceux qui ont ouvert le chat.
-- `realtime.ts` : Socket.io. Tout ce qui s'écrit passe par là ; les pages ne font que lire.
-- `database.ts` : ce que la base contient au démarrage.
-- `web/public/widget.js` : le bouton pour les autres apps.
+- `realtime.ts` : Socket.io. Tout ce que font les pages passe par là, sauf la lecture. `apiRouter.ts` : ce que font les serveurs des apps.
+- `database.ts` : la connexion à la base.
+- `web/public/widget.js` : le bouton pour les autres apps. `PiziChat.tsx` : le même, à importer avec React.
 - `web/app/member.server.ts` : qui peut ouvrir les pages.
 - `web/app/routes/` : une page par fichier. `chat.tsx` contient la liste des salons et reçoit le temps réel pour les autres.
-
-## Dans une autre app
-
-Avec React, après `bun add git+ssh://git@github.com/Manuel-Pi/pizi-chat.git` :
-
-```tsx
-import { PiziChat } from "pizi-chat"
-
-<PiziChat url="http://chat.pizi.localhost:3001"/>
-```
-
-Sans React, dans le `<body>` de la page HTML :
-
-```html
-<script src="http://chat.pizi.localhost:3001/widget.js" defer></script>
-<pizi-chat></pizi-chat>
-```
-
-Un bouton apparaît en bas à droite, avec le nombre de messages non lus. Il ouvre le chat dans une petite fenêtre. Le CSS de l'app peut le mettre ailleurs, par exemple dans une barre : `pizi-chat { position: static; --size: 36px }`, ou `className="static [--size:36px]"` avec Tailwind.
-
-Le composant ne contient pas le bouton : la page le demande au serveur du chat, donc une app n'a jamais une vieille version. L'import n'installe rien d'autre, car toutes les dépendances du serveur sont dans `devDependencies`. En ligne, le serveur du chat s'installe donc avec `bun install`, sans `--production`.
-
-Pour le voir, lancez le chat, puis `bun run demo` : une app en plein écran, et une autre avec le `MenuApp` de pizi-react.
-
-- L'adresse de l'app doit être dans `FRAME_ANCESTORS`. En local, tous les sous-domaines de `pizi.localhost` y sont déjà : ouvrez l'app sur `wars.pizi.localhost`, pas sur `localhost`.
-- Si l'app a une `Content-Security-Policy`, elle doit autoriser le chat dans `script-src`, et le chat et pizi-auth-server dans `frame-src`. En local, sans HTTPS, elle ne doit pas avoir `upgrade-insecure-requests`.
