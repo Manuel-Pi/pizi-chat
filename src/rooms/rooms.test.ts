@@ -1,7 +1,8 @@
 import { beforeAll, expect, test } from "bun:test"
 import { enterApp } from "../apps/apps"
 import { Member, MemberDbAdapter } from "../members/members"
-import { countUnread, findMessages, markAsRead, Message, MessageDbAdapter, sendMessage } from "../messages/messages"
+import { countUnread, findMessages, Message, MessageDbAdapter, sendMessage } from "../messages/messages"
+import { joinRoom } from "./membership"
 import { createRoom, findRooms, openConversation } from "./rooms"
 
 const [ada, bob, eve] = ["ada", "bob", "eve"].map(username => new Member({ username, appIds: ["chat"] }))
@@ -36,8 +37,8 @@ test("an app only shows its rooms and its members, and the address of the chat s
     const warsOnly = await enterApp(max, "wars")
     const room = await createRoom(inWars, { appId: "wars", name: "Stratégie" })
     const everywhere = await enterApp(zoe)
-    expect(await getRoomIds(inWars)).toEqual([room.id, "wars:everyone"])
-    expect(await getRoomIds(warsOnly)).toEqual([room.id, "wars:everyone"])
+    expect(await getRoomIds(inWars)).toEqual(["wars:everyone", room.id])
+    expect(await getRoomIds(warsOnly)).toEqual(["wars:everyone", room.id])
     expect(await getRoomIds(everywhere)).toEqual(expect.arrayContaining([room.id, "wars:everyone", "chat:everyone"]))
 
     await expect(findMessages(warsOnly, "chat:everyone")).rejects.toThrow("room not found")
@@ -85,7 +86,7 @@ test("a member who changes their name keeps what they have read", async () => {
     const room = await openConversation(ada.id, "chat", kim.id)
     await sendMessage(ada, room.id, "hello")
     expect(await countUnread(kim, room.id)).toBe(1)
-    await markAsRead(kim, room.id)
+    await joinRoom(kim, room.id)
 
     const renamed = await enterApp({ id: kim.id, username: "kimberly" })
     expect(renamed.username).toBe("kimberly")

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { createDBAdapter, Model } from "pizi-server-utils/data"
+import { createDBAdapter, Model, mongoService } from "pizi-server-utils/data"
 import { HttpErrors } from "pizi-server-utils/errors"
 import { z } from "zod"
 import { AppId, MemberDbAdapter, type Member } from "../members/members"
@@ -10,6 +10,8 @@ export class Room extends Model({
     appId: AppId,
     /** A conversation between two members has none */
     name: z.string().trim().min(1).max(50).optional(),
+    /** The only one who can delete it. Nobody for a conversation, "Général" and the old rooms */
+    creatorId: z.uuid().optional(),
     /** Without them, the room is open to everybody in the app */
     memberIds: z.array(z.uuid()).optional()
 }) {}
@@ -48,9 +50,16 @@ export async function createRoom(member: Member, { appId, name, id, memberIds }:
     // Refused if it is private, without this member
     if(known) await getRoom(member, known.id)
     const oldIds = known ? known.memberIds : memberIds && [member.id]
-    const room = new Room({ id: fullId, appId, name, ...known, memberIds: oldIds && [...new Set([...oldIds, ...memberIds ?? []])] })
+    const creatorId = known ? known.creatorId : member.id
+    const room = new Room({ id: fullId, appId, name, ...known, creatorId, memberIds: oldIds && [...new Set([...oldIds, ...memberIds ?? []])] })
     await RoomDbAdapter.save(room)
     return room
+}
+
+/** From a private room. Without save(): two of them may leave at the same time */
+export async function removeMember(room: Room, memberId: string) {
+    const left = await mongoService.db!.collection<Room>("Rooms").findOneAndUpdate({ id: room.id }, { $pull: { memberIds: memberId } }, { returnDocument: "after" })
+    return new Room({ ...room, memberIds: left?.memberIds ?? [] })
 }
 
 export async function openConversation(userId: string, appId: string, otherId: string) {

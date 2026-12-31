@@ -48,7 +48,7 @@ pizi-chat { position: static; --size: 36px }
 
 Chaque app a ses propres salons, sans rien configurer. Son nom est le début de son adresse : `wars` pour `wars.exemple.com`.
 
-- « Tout le monde » est créé à la première visite.
+- « Général » est créé à la première visite. Il est public, comme les autres : on y entre si on veut.
 - Avec le « + », chacun crée un salon public, ou privé en choisissant les invités.
 - Dans l'app, on ne voit que ses salons. Sur l'adresse du chat, on voit ceux de toutes les apps où on a déjà ouvert le chat.
 
@@ -81,7 +81,8 @@ async function discuss() {
 ```
 
 - L'`id` contient des minuscules, des chiffres et des tirets.
-- Un salon privé qui existe déjà : un de ses membres peut en ajouter d'autres avec `memberIds`. Pour les autres, l'appel échoue.
+- Un salon privé qui existe déjà : un de ses membres peut en ajouter d'autres avec `memberIds`. Pour les autres, et pour ceux qui l'ont quitté, l'appel échoue.
+- Le créateur du salon est la première personne pour qui l'app a appelé `createRoom` : elle peut le supprimer. L'appel suivant le crée de nouveau, vide.
 - C'est la personne connectée qui agit, avec les mêmes droits que dans le chat. Si elle n'est pas encore connectée, l'appel attend.
 - Sans React, les deux fonctions sont sur le bouton : `document.querySelector("pizi-chat").createRoom(...)`.
 
@@ -144,7 +145,12 @@ En local, c'est pareil : `chat.pizi.localhost` et `wars.pizi.localhost`.
 
 ## Les règles des salons
 
-- Un salon appartient à une app. Il est ouvert à tous dans cette app, ou privé : seuls ses membres savent alors qu'il existe.
+- Un salon appartient à une app. Il est public (`#`), ouvert à tous dans cette app, ou privé (cadenas) : seuls ses membres savent alors qu'il existe.
+- On entre dans un salon public avec un double-clic, et on en est membre jusqu'à ce qu'on le quitte. Les messages non lus ne sont comptés que dans les salons où on est.
+- La liste montre combien de membres de chaque salon sont connectés. Dans le salon, un bouton montre qui ils sont, et ouvre une conversation avec l'un d'eux.
+- Les autres voient dans les messages qui a rejoint ou quitté le salon.
+- On ne revient dans un salon privé que si un membre nous invite de nouveau, avec `piziChatApi` : le chat n'a pas encore d'écran pour ça. Le dernier membre qui le quitte l'efface.
+- Celui qui a créé un salon peut le supprimer, avec tous ses messages. « Général », les conversations et les salons créés avant cette règle n'ont pas de créateur.
 - Une conversation à deux est un salon privé sans nom. Il n'y en a qu'une pour deux personnes dans chaque app.
 - Le chat propose d'inviter ceux qui l'ont déjà ouvert dans cette app. Avec `piziChatApi`, on peut inviter n'importe quel compte.
 - L'adresse du chat a aussi ses propres salons, sous le nom `chat`.
@@ -155,7 +161,7 @@ En local, c'est pareil : `chat.pizi.localhost` et `wars.pizi.localhost`.
 Dans `src/`, un dossier par domaine :
 
 - `server.ts` : le serveur et l'ordre de ses middlewares.
-- `apps/` : l'entrée dans une app. `rooms/` : les salons, et la seule règle qui dit qui y a accès.
+- `apps/` : l'entrée dans une app. `rooms/` : les salons, la seule règle qui dit qui y a accès, et comment on y entre et on en sort.
 - `messages/` : les messages, leurs sons, et combien ne sont pas lus. `audioRoute.ts` donne l'adresse d'un son. `members/` : ceux qui ont ouvert le chat.
 - `realtime/` : Socket.io. Tout ce qui s'écrit passe par là ; les pages ne font que lire.
 - `database/` : la connexion à la base.
