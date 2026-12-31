@@ -3,6 +3,8 @@
 // <pizi-chat></pizi-chat>
 {
     const chat = new URL(document.currentScript.src).origin
+    // Each app has its own rooms: "wars" for wars.example.com
+    const [appId] = location.hostname.split(".")
     // Not a <style>: the security headers of the app could refuse it
     const style = new CSSStyleSheet()
     // The CSS of the app wins over ":host": it can put the button in a bar, and change its --size
@@ -23,7 +25,7 @@
             const root = this.attachShadow({ mode: "open" })
             root.adoptedStyleSheets = [style]
             root.innerHTML = `
-                <iframe id="window" popover="manual" src="${chat}/" title="Chat" allow="microphone"></iframe>
+                <iframe id="window" popover="manual" src="${chat}/apps/${appId}" title="Chat" allow="microphone"></iframe>
                 <button type="button" popovertarget="window" aria-label="Chat">
                     <svg viewBox="0 0 512 512">
                         <path d="M512 240c0 132.5-114.6 240-256 240-37.1 0-72.3-7.4-104.1-20.7L33.5 510.1c-9.4 4-20.2 1.7-27.1-5.8S-2 485.8 2.8 476.8l48.8-92.2C19.2 344.3 0 294.3 0 240 0 107.5 114.6 0 256 0S512 107.5 512 240z"/>

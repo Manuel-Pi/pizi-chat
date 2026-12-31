@@ -28,34 +28,35 @@ const getAudios = () => mongoService.db!.collection<Audio & { _id: string }>("Au
 export const toMessageView = ({ id, roomId, authorId, text, sentAt }: Message) => ({ id, roomId, authorId, text, sentAt: sentAt.getTime() })
 export type MessageView = ReturnType<typeof toMessageView>
 
-export async function sendMessage(userId: string, roomId: string, content: string | Audio) {
-    const room = await getRoom(userId, roomId)
+export async function sendMessage(member: Member, roomId: string, content: string | Audio) {
+    const room = await getRoom(member, roomId)
     const text = typeof content === "string" ? content : undefined
-    const message = new Message({ roomId, authorId: userId, text })
+    const message = new Message({ roomId, authorId: member.id, text })
     // Before the message, which must never come without its sound
     if(typeof content !== "string") await getAudios().insertOne({ _id: message.id, ...content })
     await MessageDbAdapter.save(message)
     return { room, message }
 }
 
-export async function findAudio(userId: string, messageId: string) {
+export async function findAudio(member: Member, messageId: string) {
     const message = await MessageDbAdapter.findOne(messageId)
-    if(message) await getRoom(userId, message.roomId)
+    if(message) await getRoom(member, message.roomId)
     const audio = message && await getAudios().findOne({ _id: message.id })
     if(!audio) throw new HttpErrors.NotFound("audio not found")
     return audio
 }
 
 /** The last ones, from the oldest to the newest */
-export async function findMessages(userId: string, roomId: string) {
-    await getRoom(userId, roomId)
+export async function findMessages(member: Member, roomId: string) {
+    await getRoom(member, roomId)
     const messages = await MessageDbAdapter.find({ roomId }, { sort: { sentAt: -1, id: 1 }, limit: 50 })
     return messages.reverse()
 }
 
-export async function markAsRead(userId: string, roomId: string) {
-    await getRoom(userId, roomId)
-    await saveReadAt(userId, roomId)
+export async function markAsRead(member: Member, roomId: string) {
+    const room = await getRoom(member, roomId)
+    await saveReadAt(member.id, roomId)
+    return room
 }
 
 export const MAX_UNREAD = 100

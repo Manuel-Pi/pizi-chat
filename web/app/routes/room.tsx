@@ -1,21 +1,18 @@
 import { Fragment, useEffect, useState, type SubmitEvent } from "react"
-import { data, useLoaderData, type LoaderFunctionArgs } from "react-router"
+import { useLoaderData, type LoaderFunctionArgs } from "react-router"
 import { faMicrophone } from "@fortawesome/free-solid-svg-icons/faMicrophone"
 import { faPaperPlane } from "@fortawesome/free-solid-svg-icons/faPaperPlane"
-import { HttpErrors } from "pizi-server-utils/errors"
 import { Button, TextInput } from "pizi-react"
 import { findMessages, toMessageView } from "../../../messages"
 import { AudioRecorder } from "../AudioRecorder"
-import { memberContext } from "../member.server"
+import { memberContext, throwNotFound } from "../member.server"
 import { RoomHeader } from "../RoomHeader"
 import { ask, socket } from "../socket.client"
 import { Time } from "../Time"
 import { useChat } from "../useChat"
 
 export async function loader({ context, params }: LoaderFunctionArgs) {
-    const messages = await findMessages(context.get(memberContext).id, params.id!).catch(e => {
-        throw e instanceof HttpErrors.NotFound ? data(null, { status: 404 }) : e
-    })
+    const messages = await findMessages(context.get(memberContext), params.id!).catch(throwNotFound)
     return { roomId: params.id!, messages: messages.map(toMessageView) }
 }
 
@@ -26,6 +23,7 @@ export default function RoomPage() {
     const messages = [...new Map([...loaded, ...received.filter(message => message.roomId === roomId)].map(message => [message.id, message])).values()]
         .sort((a, b) => a.sentAt - b.sentAt)
     const lastId = messages.at(-1)?.id
+    const room = rooms.find(({ id }) => id === roomId)
 
     useEffect(() => {
         let isShown = false
@@ -45,7 +43,7 @@ export default function RoomPage() {
 
     // Another room starts again: its text field, and the place in its messages
     return <Fragment key={roomId}>
-        <RoomHeader title={rooms.find(({ id }) => id === roomId)?.title ?? ""}/>
+        <RoomHeader title={room?.title ?? ""} appId={room?.appId}/>
         {/* Reversed: the browser stays at the bottom by itself when a message comes */}
         <div className="flex min-h-0 grow flex-col-reverse overflow-y-auto p-4" tabIndex={0}>
             <div role="log" aria-label="Messages" className="flex flex-col gap-3">

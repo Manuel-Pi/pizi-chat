@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test"
 import { Member } from "../members"
 import { getCookie } from "./getCookie"
 
-const [ada, bob] = ["Ada", "Bob"].map(username => new Member({ username }))
+const [ada, bob] = ["Ada", "Bob"].map(username => new Member({ username, appIds: [] }))
 let port: number
 let serverUrl: string
 let server: Bun.Subprocess
@@ -65,7 +65,7 @@ async function send(view: Bun.WebView, text: string) {
 
 /** Opens this page without a session, until the login server */
 async function getLoginUrl(dest: "document" | "iframe") {
-    let url = new URL(`${serverUrl}/rooms/everyone`)
+    let url = new URL(`${serverUrl}/apps/wars`)
     while(url.port === String(port)) {
         const { headers } = await fetch(url, { redirect: "manual", headers: { "sec-fetch-dest": dest } })
         url = new URL(headers.get("location")!, url)
@@ -84,15 +84,15 @@ test("someone who is not connected goes to the login server, which shows nothing
 })
 
 test("shows a login button if the login server did not know the user, without asking again", async () => {
-    const response = await fetch(`http://localhost:${port}/rooms/everyone?error=login_required`, { redirect: "manual" })
+    const response = await fetch(`http://localhost:${port}/rooms/chat:everyone?error=login_required`, { redirect: "manual" })
     expect(response.status).toBe(401)
     const page = await response.text()
-    expect(page).toContain('href="/auth/login?returnTo=%2Frooms%2Feveryone"')
+    expect(page).toContain('href="/auth/login?returnTo=%2Frooms%2Fchat%3Aeveryone"')
     expect(page).not.toContain("Tout le monde")
 })
 
 test("two members talk to each other", async () => {
-    const adaView = await open(ada, "/rooms/everyone")
+    const adaView = await open(ada, "/rooms/chat:everyone")
     const bobView = await open(bob, "/")
     // Bob is new: his name comes by itself
     await waitForText(adaView, "Boben ligne", "aside")
@@ -102,7 +102,7 @@ test("two members talk to each other", async () => {
     await waitFor(adaView, "document.querySelector('[name=text]').value === ''")
     await waitForText(bobView, "1 non lus", "nav")
 
-    await bobView.click("nav a[href='/rooms/everyone']", { timeout: 3000 })
+    await bobView.click("nav a[href='/rooms/chat:everyone']", { timeout: 3000 })
     await waitForText(bobView, "Bonjour <b>Bob</b>", "[role=log]")
     await send(bobView, "Salut")
     await waitForText(adaView, "Salut", "[role=log]")
@@ -117,8 +117,8 @@ test("two members talk to each other", async () => {
 }, 30_000)
 
 test("a voice message can be recorded, then heard by the others", async () => {
-    const adaView = await open(ada, "/rooms/everyone")
-    const bobView = await open(bob, "/rooms/everyone")
+    const adaView = await open(ada, "/rooms/chat:everyone")
+    const bobView = await open(bob, "/rooms/chat:everyone")
     await adaView.click("[aria-label='Enregistrer un message vocal']", { timeout: 3000 })
     await waitForText(adaView, "0:01", "[role=timer]")
     await adaView.click("[aria-label='Envoyer le message vocal']", { timeout: 3000 })
@@ -138,8 +138,8 @@ test("a voice message can be recorded, then heard by the others", async () => {
 
 test("in another app, the button counts the messages while its window is closed", async () => {
     using app = Bun.serve({ port: 0, fetch: () => new Response(`<!doctype html><script src="http://kim.pizi.localhost:${port}/widget.js" defer></script><pizi-chat style="position: static"></pizi-chat>`, { headers: { "content-type": "text/html" } }) })
-    const bobView = await open(bob, "/rooms/everyone")
-    const kimView = await open(new Member({ username: "Kim" }), "/error")
+    const bobView = await open(bob, "/apps/wars/rooms/wars:everyone")
+    const kimView = await open(new Member({ username: "Kim", appIds: [] }), "/error")
     await send(bobView, "Bienvenue")
 
     const inWidget = (selector: string) => `document.querySelector("pizi-chat").shadowRoot.querySelector("${selector}")`
@@ -149,7 +149,7 @@ test("in another app, the button counts the messages while its window is closed"
     await waitFor(kimView, count)
     // In a bar, it keeps its size
     expect(await kimView.evaluate(`document.querySelector("pizi-chat").offsetWidth`)).toBe(56)
-    await kimView.evaluate(`(${inWidget("iframe")}.src += "rooms/everyone", 0)`)
+    await kimView.evaluate(`(${inWidget("iframe")}.src += "/rooms/wars:everyone", 0)`)
     await click()
     await waitFor(kimView, `${count} === ""`)
 
@@ -161,6 +161,25 @@ test("in another app, the button counts the messages while its window is closed"
     expect(await kimView.evaluate(count)).toBe("1")
     await click()
     await waitFor(kimView, `${count} === ""`)
+}, 30_000)
+
+test("the address of the chat shows all the apps of the member, who can create a room in one of them", async () => {
+    const adaView = await open(ada, "/apps/wars")
+    await waitForText(adaView, "Tout le monde", "nav")
+    expect(await adaView.evaluate("document.querySelectorAll('nav').length")).toBe(1)
+    const bobView = await open(bob, "/")
+    await waitForText(bobView, "wars", "aside")
+    await bobView.click("a[href='/rooms/new?app=wars']", { timeout: 3000 })
+    await bobView.click("[name=name]", { timeout: 3000 })
+    await bobView.type("Stratégie")
+    await bobView.press("Enter")
+    await waitForText(bobView, "Stratégie", "h1")
+
+    await waitForText(adaView, "Stratégie", "nav")
+    await adaView.click("nav li:first-child a", { timeout: 3000 })
+    await waitForText(adaView, "Stratégie", "h1")
+    // Still in the app
+    expect(await adaView.evaluate("location.pathname")).toStartWith("/apps/wars/rooms/")
 }, 30_000)
 
 test("a wrong address gives a 404, and not the messages", async () => {

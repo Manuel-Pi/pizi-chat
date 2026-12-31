@@ -1,9 +1,10 @@
 import type { IncomingMessage, Server as HttpServer } from "node:http"
 import { authenticateSocketMiddleware, type UserRequest } from "pizi-server-utils/auth"
 import { logger } from "pizi-server-utils/loggers"
-import { Server, type Socket } from "socket.io"
+import { Server } from "socket.io"
 import { z } from "zod"
-import { MemberDbAdapter } from "./members"
+import { enterApp } from "./apps"
+import type { Member } from "./members"
 import { Audio, markAsRead, sendMessage, toMessageView, type MessageView } from "./messages"
 import { createRoom, openConversation, type Room } from "./rooms"
 
@@ -14,8 +15,8 @@ export interface ServerEvents {
     rooms: () => void
     /** This room has no unread message anymore: the user may have several pages open */
     read: (roomId: string) => void
-    /** The ids of all the connected users */
-    online: (userIds: string[]) => void
+    /** The ids of the users who are connected in this app */
+    online: (appId: string, userIds: string[]) => void
 }
 
 // The browser sends the cookie even if the socket is opened by another app of the same domain
@@ -23,10 +24,14 @@ function isFromThisSite({ headers: { origin, host } }: IncomingMessage) {
     return !origin || URL.parse(origin)?.host === host
 }
 
-const getUserId = (socket: Socket) => (socket.request as UserRequest).token?.user.id as string | undefined
+/** A page only receives what comes from its apps */
+const getChannel = (appId: string, userId: string) => `${appId}:${userId}`
+
+/** The members at this moment, not the ones of the connection */
+export const getChannels = ({ appId, memberIds }: Room) => memberIds?.map(id => getChannel(appId, id)) ?? [appId]
 
 export function startRealtime(httpServer: HttpServer) {
-    const io = new Server<any, ServerEvents>(httpServer, {
+    const io = new Server<any, ServerEvents, any, { member: Member }>(httpServer, {
         serveClient: false,
         // Only one request for each connection
         transports: ["websocket"],
@@ -37,18 +42,22 @@ export function startRealtime(httpServer: HttpServer) {
     })
     io.use(authenticateSocketMiddleware())
     io.use(async (socket, next) => {
-        const userId = getUserId(socket)
-        const member = userId && await MemberDbAdapter.findOne(userId).catch(e => logger.error(e))
+        const { user } = (socket.request as UserRequest).token!
+        const member = await enterApp({ id: user.id, username: user.username }, socket.handshake.auth.appId).catch(e => logger.error(e))
+        if(member) socket.data.member = member
         next(member ? undefined : new Error("not connected"))
     })
 
-    const showOnline = () => io.emit("online", [...new Set([...io.sockets.sockets.values()].map(socket => getUserId(socket)!))])
-    /** The members at this moment, not the ones of the connection */
-    const to = ({ memberIds }: Room) => memberIds ? io.to(memberIds) : io
-
     io.on("connection", socket => {
-        const userId = getUserId(socket)!
-        socket.join(userId)
+        const { member } = socket.data
+        socket.join(member.appIds.flatMap(appId => [appId, getChannel(appId, member.id)]))
+
+        function showOnline() {
+            const members = [...io.sockets.sockets.values()].map(({ data }) => data.member)
+            for(const appId of member.appIds) {
+                io.to(appId).emit("online", appId, [...new Set(members.filter(({ appIds }) => appIds.includes(appId)).map(({ id }) => id))])
+            }
+        }
         socket.on("disconnect", showOnline)
         showOnline()
 
@@ -64,23 +73,23 @@ export function startRealtime(httpServer: HttpServer) {
         }
 
         listen("send", z.object({ roomId: z.string(), content: z.union([z.string(), Audio]) }), async ({ roomId, content }) => {
-            const { room, message } = await sendMessage(userId, roomId, content)
-            to(room).emit("message", toMessageView(message))
+            const { room, message } = await sendMessage(member, roomId, content)
+            io.to(getChannels(room)).emit("message", toMessageView(message))
             return message.id
         })
         listen("read", z.string(), async roomId => {
-            await markAsRead(userId, roomId)
-            io.to(userId).emit("read", roomId)
+            const { appId } = await markAsRead(member, roomId)
+            io.to(getChannel(appId, member.id)).emit("read", roomId)
             return roomId
         })
-        listen("createRoom", z.object({ name: z.string(), memberIds: z.array(z.string()).optional() }), async ({ name, memberIds }) => {
-            const room = await createRoom(userId, name, memberIds)
-            to(room).emit("rooms")
+        listen("createRoom", z.object({ appId: z.string(), name: z.string(), memberIds: z.array(z.string()).optional() }), async ({ appId, name, memberIds }) => {
+            const room = await createRoom(member.id, appId, name, memberIds)
+            io.to(getChannels(room)).emit("rooms")
             return room.id
         })
-        listen("openConversation", z.string(), async otherId => {
-            const room = await openConversation(userId, otherId)
-            to(room).emit("rooms")
+        listen("openConversation", z.object({ appId: z.string(), memberId: z.string() }), async ({ appId, memberId }) => {
+            const room = await openConversation(member.id, appId, memberId)
+            io.to(getChannels(room)).emit("rooms")
             return room.id
         })
     })
