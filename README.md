@@ -76,14 +76,24 @@ En local, c'est pareil : `chat.pizi.localhost` et `wars.pizi.localhost`.
 
 ## Dans une autre app
 
-Dans le `<body>` de sa page HTML :
+Avec React, après `bun add git+ssh://git@github.com/Manuel-Pi/pizi-chat.git` :
+
+```tsx
+import { PiziChat } from "pizi-chat"
+
+<PiziChat url="http://chat.pizi.localhost:3001"/>
+```
+
+Sans React, dans le `<body>` de la page HTML :
 
 ```html
 <script src="http://chat.pizi.localhost:3001/widget.js" defer></script>
 <pizi-chat></pizi-chat>
 ```
 
-Un bouton apparaît en bas à droite, avec le nombre de messages non lus. Il ouvre le chat dans une petite fenêtre. Le CSS de l'app peut le mettre ailleurs, par exemple dans une barre : `pizi-chat { position: static; --size: 36px }`.
+Un bouton apparaît en bas à droite, avec le nombre de messages non lus. Il ouvre le chat dans une petite fenêtre. Le CSS de l'app peut le mettre ailleurs, par exemple dans une barre : `pizi-chat { position: static; --size: 36px }`, ou `className="static [--size:36px]"` avec Tailwind.
+
+Le composant ne contient pas le bouton : la page le demande au serveur du chat, donc une app n'a jamais une vieille version. L'import n'installe rien d'autre, car toutes les dépendances du serveur sont dans `devDependencies`. En ligne, le serveur du chat s'installe donc avec `bun install`, sans `--production`.
 
 Pour le voir, lancez le chat, puis `bun run demo` : une app en plein écran, et une autre avec le `MenuApp` de pizi-react.
 

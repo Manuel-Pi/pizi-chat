@@ -137,7 +137,7 @@ test("a voice message can be recorded, then heard by the others", async () => {
 }, 30_000)
 
 test("in another app, the button counts the messages while its window is closed", async () => {
-    using app = Bun.serve({ port: 0, fetch: () => new Response(`<!doctype html><script src="http://kim.pizi.localhost:${port}/widget.js" defer></script><pizi-chat></pizi-chat>`, { headers: { "content-type": "text/html" } }) })
+    using app = Bun.serve({ port: 0, fetch: () => new Response(`<!doctype html><script src="http://kim.pizi.localhost:${port}/widget.js" defer></script><pizi-chat style="position: static"></pizi-chat>`, { headers: { "content-type": "text/html" } }) })
     const bobView = await open(bob, "/rooms/everyone")
     const kimView = await open(new Member({ username: "Kim" }), "/error")
     await send(bobView, "Bienvenue")
@@ -147,6 +147,8 @@ test("in another app, the button counts the messages while its window is closed"
     const click = () => kimView.evaluate(`(${inWidget("button")}.click(), 0)`)
     await kimView.navigate(`http://wars.pizi.localhost:${app.port}/`)
     await waitFor(kimView, count)
+    // In a bar, it keeps its size
+    expect(await kimView.evaluate(`document.querySelector("pizi-chat").offsetWidth`)).toBe(56)
     await kimView.evaluate(`(${inWidget("iframe")}.src += "rooms/everyone", 0)`)
     await click()
     await waitFor(kimView, `${count} === ""`)

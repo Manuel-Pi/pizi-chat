@@ -2,6 +2,7 @@
   "name": "pizi-chat",
   "private": true,
   "type": "module",
+  "exports": "./PiziChat.tsx",
   "scripts": {
     "dev": "NODE_ENV=development bun --watch server.ts",
     "build": "cd web && bunx --bun react-router build",
@@ -10,12 +11,21 @@
     "demo": "bunx --bun vite demo",
     "test": "bun check && bun run build && bun --env-file=.env.example test --parallel"
   },
-  "dependencies": {
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
+    "@react-router/dev": "^8.5.5",
     "@react-router/express": "^8.5.5",
     "@react-router/node": "^8.5.5",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/bun": "^1.5.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "express": "^5.3.0",
     "isbot": "^5",
+    "mongodb-memory-server": "^12.1.0",
     "pizi-react": "git+ssh://git@github.com/Manuel-Pi/pizi-react.git#v2.3.0",
     "pizi-server-utils": "git+ssh://git@github.com/Manuel-Pi/pizi-server-utils.git#v0.10.0",
     "react": "^19.3.1",
@@ -23,16 +33,11 @@
     "react-router": "^8.5.5",
     "socket.io": "^4.8.4",
     "socket.io-client": "^4.8.4",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.6",
     "zod": "^4.6.7"
   },
-  "devDependencies": {
-    "@react-router/dev": "^8.5.5",
-    "@tailwindcss/vite": "^4.3.5",
-    "@types/bun": "^1.5.0",
-    "@types/react": "^19.3.4",
-    "@types/react-dom": "^19.3.0",
-    "mongodb-memory-server": "^12.1.0",
-    "tailwindcss": "^4.3.5",
-    "vite": "^8.4.6"
+  "dependencies": {
+    "isbot": "^5"
   }
 }

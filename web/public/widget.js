@@ -7,7 +7,7 @@
     const style = new CSSStyleSheet()
     // The CSS of the app wins over ":host": it can put the button in a bar, and change its --size
     style.replaceSync(`
-        :host { --size: 56px; position: fixed; right: 16px; bottom: 16px; z-index: 2147483647; width: var(--size); height: var(--size); }
+        :host { --size: 56px; display: block; position: fixed; right: 16px; bottom: 16px; z-index: 2147483647; width: var(--size); height: var(--size); }
         button { position: relative; display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 50%; background: peru; color: #111; box-shadow: 0 2px 8px #0008; cursor: pointer; }
         button:focus-visible { outline: 3px solid #111; outline-offset: -6px; }
         svg { width: 50%; fill: currentColor; }
