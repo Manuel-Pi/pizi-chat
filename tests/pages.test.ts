@@ -148,6 +148,8 @@ test("in another app, the button counts the messages while its window is closed"
     const click = () => kimView.evaluate(`(${inWidget("button")}.click(), 0)`)
     await kimView.navigate(`http://wars.pizi.localhost:${app.port}/`)
     await waitFor(kimView, count)
+    // The page of the app does not wait for the chat
+    expect(await kimView.evaluate(`performance.getEntriesByType("resource").find(({ initiatorType }) => initiatorType === "iframe").startTime >= performance.getEntriesByType("navigation")[0].loadEventStart`)).toBe(true)
     // In a bar, it keeps its size
     expect(await kimView.evaluate(`document.querySelector("pizi-chat").offsetWidth`)).toBe(56)
     await kimView.evaluate(`(${inWidget("iframe")}.src += "/rooms/wars:everyone", 0)`)

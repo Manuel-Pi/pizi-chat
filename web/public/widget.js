@@ -25,7 +25,7 @@
             const root = this.attachShadow({ mode: "open" })
             root.adoptedStyleSheets = [style]
             root.innerHTML = `
-                <iframe id="window" popover="manual" src="${chat}/apps/${appId}" title="Chat" allow="microphone"></iframe>
+                <iframe id="window" popover="manual" title="Chat" allow="microphone"></iframe>
                 <button type="button" popovertarget="window" aria-label="Chat">
                     <svg viewBox="0 0 512 512">
                         <path d="M256 0C115 0 0 108 0 240c0 54 19 104 51 145L0 512l152-53c32 14 67 21 104 21 141 0 256-107 256-240S397 0 256 0z"/>
@@ -35,6 +35,7 @@
                 </button>`
             const frame = root.querySelector("iframe")
             frame.addEventListener("beforetoggle", () => {
+                this.load()
                 // Above the button, or under it if it is in a bar at the top
                 const { top, bottom } = this.getBoundingClientRect()
                 const isLow = top > innerHeight / 2
@@ -43,8 +44,14 @@
             })
             frame.addEventListener("toggle", ({ newState }) => { if(newState === "open") frame.focus() })
         }
-        connectedCallback() { addEventListener("message", this) }
+        connectedCallback() {
+            addEventListener("message", this)
+            // The page of the app never waits for the chat
+            if(document.readyState === "complete") this.load()
+            else addEventListener("load", () => this.load(), { once: true })
+        }
         disconnectedCallback() { removeEventListener("message", this) }
+        load() { this.shadowRoot.querySelector("iframe").src ||= `${chat}/apps/${appId}` }
         /** From chat.tsx */
         handleEvent({ source, data }) {
             if(source !== this.shadowRoot.querySelector("iframe").contentWindow || typeof data?.unread !== "number") return
