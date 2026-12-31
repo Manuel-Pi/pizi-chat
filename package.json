@@ -28,7 +28,7 @@
     "@types/react-dom": "^19.3.0",
     "express": "^5.3.0",
     "mongodb-memory-server": "^12.1.0",
-    "pizi-react": "git+ssh://git@github.com/Manuel-Pi/pizi-react.git#v2.8.0",
+    "pizi-react": "git+ssh://git@github.com/Manuel-Pi/pizi-react.git#v2.9.0",
     "pizi-server-utils": "git+ssh://git@github.com/Manuel-Pi/pizi-server-utils.git#v0.11.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
