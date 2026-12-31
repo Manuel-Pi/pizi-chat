@@ -15,6 +15,6 @@ This repo is public, but three of its dependencies are private: GitHub Actions n
 - **`isOpenTo` in `rooms.ts` is the only access rule,** for the rooms and their messages. A private room gives the same error as a missing one, so that nobody learns that it exists.
 - **Everything is written through `realtime.ts`.** The pages only read.
 - **`PiziChat.tsx` only imports `react`:** it is all that an app gets. The dependencies of the server stay in `devDependencies` for the same reason, except `isbot`, that React Router puts back at each build. So never install with `--production`.
-- **The code of the button is in `web/public/widget.js`,** which this server gives, so that an app never has an old version. It runs in the pages of other apps, with or without React.
+- **The code of the button is in `src/web/public/widget.js`,** which this server gives, so that an app never has an old version. It runs in the pages of other apps, with or without React.
 - The name of an app is the start of its address (`wars` for `wars.example.com`), without any setting.
 - The texts of the pages are in French.

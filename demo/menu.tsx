@@ -4,7 +4,7 @@ import { faCompass } from "@fortawesome/free-solid-svg-icons/faCompass"
 import { faHouse } from "@fortawesome/free-solid-svg-icons/faHouse"
 import { PiziChat, piziChatApi } from "pizi-chat"
 import { Button, MenuApp } from "pizi-react"
-import "../web/app/app.css"
+import "../src/web/app/app.css"
 
 async function discuss(pathname: string) {
     const roomId = await piziChatApi.createRoom({ id: `page-${pathname.slice(1)}`, name: `Page ${pathname}` })

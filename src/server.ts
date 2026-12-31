@@ -4,9 +4,9 @@ import { errorMiddleware } from "pizi-server-utils/errors"
 import { logger } from "pizi-server-utils/loggers"
 import { reactRouterAppRouter } from "pizi-server-utils/ssr"
 import { healthcheckMiddleware, parserMiddleware, secureHeaderMiddleware } from "pizi-server-utils/utils"
-import { audioRoute } from "./audioRoute"
-import { startDatabase } from "./database"
-import { startRealtime } from "./realtime"
+import { audioRoute } from "./messages/audioRoute"
+import { startDatabase } from "./database/database"
+import { startRealtime } from "./realtime/realtime"
 
 await startDatabase()
 

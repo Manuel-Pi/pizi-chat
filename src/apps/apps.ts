@@ -1,6 +1,6 @@
 import { HttpErrors } from "pizi-server-utils/errors"
-import { AppId, Member, MemberDbAdapter } from "./members"
-import { Room, RoomDbAdapter } from "./rooms"
+import { AppId, Member, MemberDbAdapter } from "../members/members"
+import { Room, RoomDbAdapter } from "../rooms/rooms"
 
 /** The chat is an app too, for those who open its own address */
 const CHAT = "chat"

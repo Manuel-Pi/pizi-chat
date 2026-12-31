@@ -152,11 +152,13 @@ En local, c'est pareil : `chat.pizi.localhost` et `wars.pizi.localhost`.
 
 ## Où est quoi
 
+Dans `src/`, un dossier par domaine :
+
 - `server.ts` : le serveur et l'ordre de ses middlewares.
-- `apps.ts` : l'entrée dans une app. `rooms.ts` : les salons, et la seule règle qui dit qui y a accès.
-- `messages.ts` : les messages, leurs sons, et combien ne sont pas lus. `audioRoute.ts` : l'adresse d'un son. `members.ts` : ceux qui ont ouvert le chat.
-- `realtime.ts` : Socket.io. Tout ce qui s'écrit passe par là ; les pages ne font que lire.
-- `database.ts` : la connexion à la base.
-- `web/public/widget.js` : le bouton pour les autres apps. `PiziChat.tsx` : ce qu'une app importe.
+- `apps/` : l'entrée dans une app. `rooms/` : les salons, et la seule règle qui dit qui y a accès.
+- `messages/` : les messages, leurs sons, et combien ne sont pas lus. `audioRoute.ts` donne l'adresse d'un son. `members/` : ceux qui ont ouvert le chat.
+- `realtime/` : Socket.io. Tout ce qui s'écrit passe par là ; les pages ne font que lire.
+- `database/` : la connexion à la base.
+- `web/public/widget.js` : le bouton pour les autres apps. `widget/PiziChat.tsx` : ce qu'une app importe.
 - `web/app/member.server.ts` : qui peut ouvrir les pages.
 - `web/app/routes/` : une page par fichier. `chat.tsx` contient la liste des salons et reçoit le temps réel pour les autres.

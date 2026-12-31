@@ -1,5 +1,5 @@
 import { useOutletContext } from "react-router"
-import type { MessageView } from "../../messages"
+import type { MessageView } from "../../messages/messages"
 import type { loader } from "./routes/chat"
 
 /** What chat.tsx gives to the pages under it */

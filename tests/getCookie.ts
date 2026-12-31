@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto"
 import { encrypt } from "pizi-server-utils/utils"
-import type { Member } from "../members"
+import type { Member } from "../src/members/members"
 
 const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url")
 

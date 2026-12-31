@@ -1,8 +1,8 @@
 import { createDBAdapter, Model, mongoService } from "pizi-server-utils/data"
 import { HttpErrors } from "pizi-server-utils/errors"
 import { z } from "zod"
-import { saveReadAt, type Member } from "./members"
-import { getRoom } from "./rooms"
+import { saveReadAt, type Member } from "../members/members"
+import { getRoom } from "../rooms/rooms"
 
 export class Message extends Model({
     roomId: z.string(),

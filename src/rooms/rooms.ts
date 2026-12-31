@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import { createDBAdapter, Model } from "pizi-server-utils/data"
 import { HttpErrors } from "pizi-server-utils/errors"
 import { z } from "zod"
-import { AppId, MemberDbAdapter, type Member } from "./members"
+import { AppId, MemberDbAdapter, type Member } from "../members/members"
 
 export class Room extends Model({
     // Not always a UUID: see createRoom(), openConversation() and enterApp()

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test"
-import { Member } from "../members"
+import { Member } from "../src/members/members"
 import { getCookie } from "./getCookie"
 
 const [ada, bob] = ["Ada", "Bob"].map(username => new Member({ username, appIds: [] }))
@@ -16,7 +16,7 @@ function getFreePort() {
 beforeAll(async () => {
     port = getFreePort()
     serverUrl = `http://chat.pizi.localhost:${port}`
-    server = Bun.spawn(["bun", "server.ts"], {
+    server = Bun.spawn(["bun", "src/server.ts"], {
         env: { ...process.env, NODE_ENV: "production", LOG_LEVEL: "error", PORT: String(port), SERVER_URL: serverUrl, OAUTH_REDIRECT_URIS: JSON.stringify([`${serverUrl}/auth/authorizeCallback`]) },
         stdout: "inherit",
         stderr: "inherit"
@@ -191,7 +191,7 @@ test("the address of the chat shows all the apps of the member, who can create a
 }, 30_000)
 
 test("an app creates and opens its rooms with piziChatApi, but not the ones of another app", async () => {
-    const { outputs: [script] } = await Bun.build({ entrypoints: ["./PiziChat.tsx"], target: "browser" })
+    const { outputs: [script] } = await Bun.build({ entrypoints: ["./src/widget/PiziChat.tsx"], target: "browser" })
     const chatUrl = `http://zoe.pizi.localhost:${port}`
     using app = Bun.serve({ port: 0, fetch: ({ url }) => url.endsWith(".js") ? new Response(script) : new Response(`<!doctype html>
         <script src="${chatUrl}/widget.js" defer></script><pizi-chat></pizi-chat>

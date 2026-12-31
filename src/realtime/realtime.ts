@@ -3,10 +3,10 @@ import { authenticateSocketMiddleware, type UserRequest } from "pizi-server-util
 import { logger } from "pizi-server-utils/loggers"
 import { Server } from "socket.io"
 import { z } from "zod"
-import { enterApp } from "./apps"
-import type { Member } from "./members"
-import { Audio, markAsRead, sendMessage, toMessageView, type MessageView } from "./messages"
-import { createRoom, NewRoom, openConversation, type Room } from "./rooms"
+import { enterApp } from "../apps/apps"
+import type { Member } from "../members/members"
+import { Audio, markAsRead, sendMessage, toMessageView, type MessageView } from "../messages/messages"
+import { createRoom, NewRoom, openConversation, type Room } from "../rooms/rooms"
 
 /** What the server sends to the browsers */
 export interface ServerEvents {

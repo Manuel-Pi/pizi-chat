@@ -1,8 +1,8 @@
 import { beforeAll, expect, test } from "bun:test"
-import { enterApp } from "../apps"
-import { Member, MemberDbAdapter } from "../members"
-import { countUnread, findMessages, markAsRead, Message, MessageDbAdapter, sendMessage } from "../messages"
-import { createRoom, findRooms, openConversation } from "../rooms"
+import { enterApp } from "../apps/apps"
+import { Member, MemberDbAdapter } from "../members/members"
+import { countUnread, findMessages, markAsRead, Message, MessageDbAdapter, sendMessage } from "../messages/messages"
+import { createRoom, findRooms, openConversation } from "./rooms"
 
 const [ada, bob, eve] = ["ada", "bob", "eve"].map(username => new Member({ username, appIds: ["chat"] }))
 

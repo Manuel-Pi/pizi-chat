@@ -1,6 +1,6 @@
 import { showAlert } from "pizi-react"
 import { io, type Socket } from "socket.io-client"
-import type { ServerEvents } from "../../realtime"
+import type { ServerEvents } from "../../realtime/realtime"
 
 export const socket: Socket<ServerEvents, any> = io({ autoConnect: false, transports: ["websocket"] })
 

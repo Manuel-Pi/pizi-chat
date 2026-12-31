@@ -2,11 +2,11 @@ import { afterAll, beforeAll, expect, test } from "bun:test"
 import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 import { io as connect, type Socket } from "socket.io-client"
-import { enterApp } from "../apps"
-import { Member, MemberDbAdapter } from "../members"
-import { countUnread, findAudio } from "../messages"
-import { startRealtime } from "../realtime"
-import { getCookie } from "./getCookie"
+import { enterApp } from "../apps/apps"
+import { Member, MemberDbAdapter } from "../members/members"
+import { countUnread, findAudio } from "../messages/messages"
+import { startRealtime } from "./realtime"
+import { getCookie } from "../../tests/getCookie"
 
 const server = createServer()
 const io = startRealtime(server)

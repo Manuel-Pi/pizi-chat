@@ -1,7 +1,7 @@
 import type { Request, Response } from "express"
 import type { UserRequest } from "pizi-server-utils/auth"
 import { HttpErrors } from "pizi-server-utils/errors"
-import { MemberDbAdapter } from "./members"
+import { MemberDbAdapter } from "../members/members"
 import { findAudio } from "./messages"
 
 /** GET /audio/:id, with the id of the message */

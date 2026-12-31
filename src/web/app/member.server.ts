@@ -1,8 +1,8 @@
 import { createContext, data, redirectDocument, type MiddlewareFunction } from "react-router"
 import { HttpErrors } from "pizi-server-utils/errors"
 import { userContext } from "pizi-server-utils/ssr"
-import { enterApp } from "../../apps"
-import type { Member } from "../../members"
+import { enterApp } from "../../apps/apps"
+import type { Member } from "../../members/members"
 
 /** The connected user. Only in the pages under chat.tsx */
 export const memberContext = createContext<Member>()
