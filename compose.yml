@@ -1,0 +1,38 @@
+# On your computer only, next to pizi-auth-server and the other apps
+services:
+  chat:
+    image: oven/bun:1.5.0-slim
+    init: true # without it, the server does not hear that it must stop
+    # This folder, with its node_modules and its .env: nothing to install, so no access to our private repositories
+    volumes: [".:/app:ro"]
+    working_dir: /app
+    command: bun server.ts
+    environment:
+      NODE_ENV: production
+      # The database gives its address as localhost, which is the container itself here: do not follow it
+      MONGO_URL: mongodb://mongo:27018/?directConnection=true
+    ports: ["127.0.0.1:3001:3001"]
+    depends_on: { mongo: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://localhost:3001/healthz').then(({ ok }) => process.exit(ok ? 0 : 1))"]
+      interval: 5s
+
+  # For the fetch() of Bun, auth.pizi.localhost is always the container itself, even with extra_hosts
+  auth-relay:
+    image: alpine/socat
+    network_mode: service:chat
+    command: TCP-LISTEN:3000,fork,reuseaddr TCP:host.docker.internal:3000
+
+  mongo:
+    image: mongo:8
+    # Not the port of pizi-auth-server: both run at the same time
+    command: --replSet rs0 --port 27018
+    ports: ["127.0.0.1:27018:27018"]
+    volumes: ["mongo:/data/db"]
+    healthcheck: # the transactions need a replica set: this creates it the first time
+      test: >-
+        mongosh --port 27018 --quiet --eval "try { rs.status() } catch { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'localhost:27018' }] }) }"
+      interval: 5s
+
+volumes:
+  mongo:
