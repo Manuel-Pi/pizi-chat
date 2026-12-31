@@ -44,6 +44,8 @@ Pour le mettre ailleurs, par exemple dans une barre :
 pizi-chat { position: static; --size: 36px }
 ```
 
+Dans `MenuApp`, de pizi-react, il va dans `actions`.
+
 ### Les salons de l'app
 
 Chaque app a ses propres salons, sans rien configurer. Son nom est le début de son adresse : `wars` pour `wars.exemple.com`.

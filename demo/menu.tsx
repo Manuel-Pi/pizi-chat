@@ -22,9 +22,8 @@ const Page = () => {
 }
 
 createRoot(document.body).render(<MemoryRouter>
-    <MenuApp logo="Démo" user="Ada" links={[{ to: "/", title: "Accueil", icon: faHouse }, { to: "/carte", title: "Carte", icon: faCompass }]}>
+    <MenuApp logo="Démo" user="Ada" actions={<PiziChat url="http://chat.pizi.localhost:3001" className="static [--size:2.25rem]"/>}
+        links={[{ to: "/", title: "Accueil", icon: faHouse }, { to: "/carte", title: "Carte", icon: faCompass }]}>
         <Page/>
     </MenuApp>
-    {/* shortcut: over the bar, because MenuApp has no place for it. A long name would go under it */}
-    <PiziChat url="http://chat.pizi.localhost:3001" className="top-1.5 right-14 bottom-auto [--size:2.25rem]"/>
 </MemoryRouter>)
