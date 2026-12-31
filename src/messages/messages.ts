@@ -2,7 +2,7 @@ import { createDBAdapter, Model, mongoService } from "pizi-server-utils/data"
 import { HttpErrors } from "pizi-server-utils/errors"
 import { z } from "zod"
 import { saveReadAt, type Member } from "../members/members"
-import { getRoom } from "../rooms/rooms"
+import { findRooms, getRoom } from "../rooms/rooms"
 
 export class Message extends Model({
     roomId: z.string(),
@@ -75,4 +75,21 @@ export function countUnread({ id, readAt }: Member, roomId: string) {
     return mongoService.db!.collection("Messages").countDocuments({
         roomId, event: null, authorId: { $ne: id }, sentAt: { $gt: readAt[roomId] ?? new Date(0) }
     }, { limit: MAX_UNREAD })
+}
+
+/** What was written since this date, only in the rooms that this member can see: in each hour, and in the most active rooms */
+export async function getActivity(member: Member, since: Date) {
+    const rooms = await findRooms(member)
+    // shortcut: reads all these messages at each visit. With hundreds of thousands of them, keep a count for each day
+    const [{ hours, activeRooms }] = await mongoService.db!.collection("Messages").aggregate<{ hours: { _id: Date, count: number }[], activeRooms: { _id: string, count: number }[] }>([
+        { $match: { roomId: { $in: rooms.map(({ id }) => id) }, event: null, sentAt: { $gte: since } } },
+        { $facet: {
+            hours: [{ $sortByCount: { $dateTrunc: { date: "$sentAt", unit: "hour" } } }],
+            activeRooms: [{ $sortByCount: "$roomId" }, { $limit: 5 }]
+        } }
+    ]).toArray()
+    return {
+        hours: hours.map(({ _id, count }) => ({ hour: _id.getTime(), count })),
+        activeRooms: activeRooms.map(({ _id, count }) => ({ id: _id, count }))
+    }
 }

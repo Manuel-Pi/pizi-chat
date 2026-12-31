@@ -1,6 +1,7 @@
 import { useEffect } from "react"
 import { useRevalidator } from "react-router"
 import { Button } from "pizi-react"
+import { APP_NAME } from "./appName"
 
 interface LoginProps {
     message: string
@@ -19,8 +20,8 @@ export function Login({ message, returnTo, target }: LoginProps) {
     }, [revalidate])
 
     return <main className="mx-auto max-w-80 p-4">
-        <title>Pizi Chat</title>
-        <h1>Pizi Chat</h1>
+        <title>{APP_NAME}</title>
+        <h1>{APP_NAME}</h1>
         <p>{message}</p>
         <Button className="no-underline" nativeButton={false} render={<a href={`/auth/login?${new URLSearchParams({ returnTo })}`} target={target}/>}>Se connecter</Button>
     </main>
