@@ -98,7 +98,7 @@ bun run docker   # http://chat.pizi.localhost:3001
 
 Le chat et sa base tournent alors dans Docker, à côté de pizi-auth-server : les ports sont différents. Pour les arrêter : `docker compose stop`. Le conteneur lit ce dossier : après un changement ou un `bun run build`, relancez `bun run docker`.
 
-En ligne, installez avec `bun install`, sans `--production` : tout est dans `devDependencies`, pour qu'une app qui importe le bouton n'installe pas le serveur.
+En ligne, installez avec `bun install`, sans `--production` : tout est dans `devDependencies`, pour qu'une app qui importe le bouton n'installe pas le serveur. Le chat ne compresse rien lui-même : mettez-le derrière un serveur qui le fait, comme Caddy avec `encode`.
 
 Pour développer, seule la base est dans Docker, et les pages se mettent à jour toutes seules :
 

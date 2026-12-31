@@ -28,7 +28,7 @@
                 <iframe id="window" popover="manual" src="${chat}/apps/${appId}" title="Chat" allow="microphone"></iframe>
                 <button type="button" popovertarget="window" aria-label="Chat">
                     <svg viewBox="0 0 512 512">
-                        <path d="M512 240c0 132.5-114.6 240-256 240-37.1 0-72.3-7.4-104.1-20.7L33.5 510.1c-9.4 4-20.2 1.7-27.1-5.8S-2 485.8 2.8 476.8l48.8-92.2C19.2 344.3 0 294.3 0 240 0 107.5 114.6 0 256 0S512 107.5 512 240z"/>
+                        <path d="M256 0C115 0 0 108 0 240c0 54 19 104 51 145L0 512l152-53c32 14 67 21 104 21 141 0 256-107 256-240S397 0 256 0z"/>
                         <path d="M112 112 400 400M400 112 112 400"/>
                     </svg>
                     <span></span>
