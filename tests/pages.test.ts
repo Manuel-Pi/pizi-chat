@@ -7,7 +7,6 @@ let port: number
 let serverUrl: string
 let server: Bun.Subprocess
 const views: Bun.WebView[] = []
-const WARS_KEY = "w".repeat(32)
 
 function getFreePort() {
     using socket = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {} } })
@@ -18,7 +17,7 @@ beforeAll(async () => {
     port = getFreePort()
     serverUrl = `http://chat.pizi.localhost:${port}`
     server = Bun.spawn(["bun", "server.ts"], {
-        env: { ...process.env, NODE_ENV: "production", LOG_LEVEL: "error", APP_KEYS: JSON.stringify({ wars: WARS_KEY }), PORT: String(port), SERVER_URL: serverUrl, OAUTH_REDIRECT_URIS: JSON.stringify([`${serverUrl}/auth/authorizeCallback`]) },
+        env: { ...process.env, NODE_ENV: "production", LOG_LEVEL: "error", PORT: String(port), SERVER_URL: serverUrl, OAUTH_REDIRECT_URIS: JSON.stringify([`${serverUrl}/auth/authorizeCallback`]) },
         stdout: "inherit",
         stderr: "inherit"
     })
@@ -185,21 +184,33 @@ test("the address of the chat shows all the apps of the member, who can create a
     expect(await adaView.evaluate("location.pathname")).toStartWith("/apps/wars/rooms/")
 }, 30_000)
 
-test("the server of an app creates a room, and changes its members", async () => {
-    const put = (body: object, key = WARS_KEY) => fetch(`http://localhost:${port}/api/rooms/partie-12`, {
-        method: "PUT",
-        headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-        body: JSON.stringify(body)
-    }).then(({ status }) => status)
-    const adaView = await open(ada, "/apps/wars")
-    expect(await put({ name: "Partie 12", memberIds: [ada.id] })).toBe(200)
-    await waitForText(adaView, "Partie 12", "nav")
-    expect(await put({ name: "Partie 12", memberIds: [bob.id] })).toBe(200)
-    await waitFor(adaView, "!document.querySelector('nav').textContent.includes('Partie 12')")
+test("an app creates and opens its rooms with piziChatApi, but not the ones of another app", async () => {
+    const { outputs: [script] } = await Bun.build({ entrypoints: ["./PiziChat.tsx"], target: "browser" })
+    const chatUrl = `http://zoe.pizi.localhost:${port}`
+    using app = Bun.serve({ port: 0, fetch: ({ url }) => url.endsWith(".js") ? new Response(script) : new Response(`<!doctype html>
+        <script src="${chatUrl}/widget.js" defer></script><pizi-chat></pizi-chat>
+        <script type="module">
+            import { piziChatApi } from "/api.js"
+            globalThis.api = piziChatApi
+            if(location.hostname.startsWith("demo")) document.querySelector("pizi-chat").frame.src = "${chatUrl}/apps/wars"
+        </script>`, { headers: { "content-type": "text/html" } }) })
+    const bobView = await open(bob, "/apps/wars")
+    const zoeView = await open(new Member({ username: "Zoe", appIds: [] }), "/error")
+    await zoeView.navigate(`http://wars.pizi.localhost:${app.port}/`)
+    const roomId = await zoeView.evaluate(`api.createRoom(${JSON.stringify({ id: "partie-12", name: "Partie 12", memberIds: [bob.id] })})`)
+    await waitForText(bobView, "Partie 12", "nav")
 
-    expect(await put({ name: "Partie 12" }, "x".repeat(32))).toBe(401)
-    // It would be open to everybody
-    expect(await put({ name: "Partie 12", members: [ada.id] })).toBe(400)
+    const count = `Number(document.querySelector("pizi-chat").shadowRoot.querySelector("span").textContent)`
+    const before = await zoeView.evaluate(count) as number
+    await bobView.click(`nav a[href$='${roomId}']`, { timeout: 3000 })
+    await send(bobView, "Prête ?")
+    await waitFor(zoeView, `${count} === ${before + 1}`)
+    await zoeView.evaluate(`api.openRoom("${roomId}")`)
+    // She has read it: the window is open on this room
+    await waitFor(zoeView, `${count} === ${before}`)
+
+    await zoeView.navigate(`http://demo.pizi.localhost:${app.port}/`)
+    expect(await zoeView.evaluate(`Promise.race([api.createRoom({ name: "Pirate" }), new Promise(resolve => setTimeout(resolve, 2000, "no answer"))])`)).toBe("no answer")
 }, 30_000)
 
 test("a wrong address gives a 404, and not the messages", async () => {

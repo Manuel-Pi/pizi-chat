@@ -2,15 +2,24 @@ import { createRoot } from "react-dom/client"
 import { MemoryRouter, useLocation } from "react-router"
 import { faCompass } from "@fortawesome/free-solid-svg-icons/faCompass"
 import { faHouse } from "@fortawesome/free-solid-svg-icons/faHouse"
-import { PiziChat } from "pizi-chat"
-import { MenuApp } from "pizi-react"
+import { PiziChat, piziChatApi } from "pizi-chat"
+import { Button, MenuApp } from "pizi-react"
 import "../web/app/app.css"
 
-const Page = () => <div className="p-4">
-    <h1>Page {useLocation().pathname}</h1>
-    <a href="/">Voir en plein écran</a>
-    {Array.from({ length: 20 }, (_, index) => <p key={index}>Un texte assez long pour faire défiler la page sous la barre.</p>)}
-</div>
+async function discuss(pathname: string) {
+    const roomId = await piziChatApi.createRoom({ id: `page-${pathname.slice(1)}`, name: `Page ${pathname}` })
+    await piziChatApi.openRoom(roomId)
+}
+
+const Page = () => {
+    const { pathname } = useLocation()
+    return <div className="p-4">
+        <h1>Page {pathname}</h1>
+        <Button onClick={() => discuss(pathname)}>Discuter de cette page</Button>
+        <p><a href="/">Voir en plein écran</a></p>
+        {Array.from({ length: 20 }, (_, index) => <p key={index}>Un texte assez long pour faire défiler la page sous la barre.</p>)}
+    </div>
+}
 
 createRoot(document.body).render(<MemoryRouter>
     <MenuApp logo="Démo" user="Ada" links={[{ to: "/", title: "Accueil", icon: faHouse }, { to: "/carte", title: "Carte", icon: faCompass }]}>

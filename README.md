@@ -52,39 +52,45 @@ Chaque app a ses propres salons, sans rien configurer. Son nom est le début de 
 - Avec le « + », chacun crée un salon public, ou privé en choisissant les invités.
 - Dans l'app, on ne voit que ses salons. Sur l'adresse du chat, on voit ceux de toutes les apps où on a déjà ouvert le chat.
 
-### Créer un salon depuis le serveur de l'app
+### Créer et ouvrir un salon depuis l'app
 
-Choisissez une clé, par exemple avec `openssl rand -hex 32`. Mettez-la dans le `.env` de l'app (ici `CHAT_KEY`) et dans celui du chat :
-
-```bash
-APP_KEYS={"wars":"la clé"}
-```
-
-Un salon public :
+`piziChatApi` s'importe comme le composant. Il n'y a rien à configurer : il passe par le bouton, qui doit être dans la page.
 
 ```ts
-await fetch("https://chat.exemple.com/api/rooms/strategie", {
-    method: "PUT",
-    headers: { Authorization: `Bearer ${process.env.CHAT_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ name: "Stratégie" })
-})
+import { piziChatApi } from "pizi-chat"
+
+// Public : tout le monde dans l'app
+const roomId = await piziChatApi.createRoom({ name: "Stratégie" })
+
+// Privé : la personne connectée, et celles-ci (les identifiants des comptes)
+const privateId = await piziChatApi.createRoom({ name: "Équipe bleue", memberIds: [ada.id, bob.id] })
+
+// Ouvre la fenêtre du chat sur ce salon
+await piziChatApi.openRoom(roomId)
 ```
 
-Un salon privé, avec les identifiants des comptes (`token.user.id`) :
+Pour un salon lié à ce que contient l'app, donnez un `id` : le même appel retrouve toujours le même salon, sans en créer un deuxième.
 
-```ts
-    body: JSON.stringify({ name: "Partie 12", memberIds: [ada.id, bob.id] })
+```tsx
+async function discuss() {
+    const roomId = await piziChatApi.createRoom({ id: `partie-${game.id}`, name: `Partie ${game.id}`, memberIds: game.playerIds })
+    await piziChatApi.openRoom(roomId)
+}
+
+<Button onClick={discuss}>Discuter de la partie</Button>
 ```
 
-- `strategie` est choisi par l'app : minuscules, chiffres et tirets. Le même appel une deuxième fois ne crée pas un autre salon, il change son nom et ses membres.
-- La clé reste sur le serveur : dans une page, tout le monde pourrait la lire.
+- L'`id` contient des minuscules, des chiffres et des tirets.
+- Un salon privé qui existe déjà : un de ses membres peut en ajouter d'autres avec `memberIds`. Pour les autres, l'appel échoue.
+- C'est la personne connectée qui agit, avec les mêmes droits que dans le chat. Si elle n'est pas encore connectée, l'appel attend.
+- Sans React, les deux fonctions sont sur le bouton : `document.querySelector("pizi-chat").createRoom(...)`.
 
 ### Si le bouton ne marche pas
 
 - L'adresse de l'app doit être dans `FRAME_ANCESTORS`, dans le `.env` du chat. En local, tous les sous-domaines de `pizi.localhost` y sont déjà : ouvrez l'app sur `wars.pizi.localhost`, pas sur `localhost`.
 - Si l'app a une `Content-Security-Policy`, elle doit autoriser le chat dans `script-src`, et le chat et pizi-auth-server dans `frame-src`. En local, sans HTTPS, elle ne doit pas avoir `upgrade-insecure-requests`.
 
-Pour essayer, lancez le chat, puis `bun run demo` : une app en plein écran, et une autre avec le `MenuApp` de pizi-react.
+Pour essayer, lancez le chat, puis `bun run demo` : une app en plein écran, et une autre avec le `MenuApp` de pizi-react et un bouton qui utilise `piziChatApi`.
 
 ## Démarrer
 
@@ -140,7 +146,7 @@ En local, c'est pareil : `chat.pizi.localhost` et `wars.pizi.localhost`.
 
 - Un salon appartient à une app. Il est ouvert à tous dans cette app, ou privé : seuls ses membres savent alors qu'il existe.
 - Une conversation à deux est un salon privé sans nom. Il n'y en a qu'une pour deux personnes dans chaque app.
-- Dans le chat, on ne peut inviter que quelqu'un qui l'a déjà ouvert dans cette app. Le serveur de l'app peut inviter n'importe quel compte.
+- Le chat propose d'inviter ceux qui l'ont déjà ouvert dans cette app. Avec `piziChatApi`, on peut inviter n'importe quel compte.
 - L'adresse du chat a aussi ses propres salons, sous le nom `chat`.
 - Un message vocal dure deux minutes au plus, et prend environ 250 Ko par minute dans la base.
 
@@ -149,8 +155,8 @@ En local, c'est pareil : `chat.pizi.localhost` et `wars.pizi.localhost`.
 - `server.ts` : le serveur et l'ordre de ses middlewares.
 - `apps.ts` : l'entrée dans une app. `rooms.ts` : les salons, et la seule règle qui dit qui y a accès.
 - `messages.ts` : les messages, leurs sons, et combien ne sont pas lus. `audioRoute.ts` : l'adresse d'un son. `members.ts` : ceux qui ont ouvert le chat.
-- `realtime.ts` : Socket.io. Tout ce que font les pages passe par là, sauf la lecture. `apiRouter.ts` : ce que font les serveurs des apps.
+- `realtime.ts` : Socket.io. Tout ce qui s'écrit passe par là ; les pages ne font que lire.
 - `database.ts` : la connexion à la base.
-- `web/public/widget.js` : le bouton pour les autres apps. `PiziChat.tsx` : le même, à importer avec React.
+- `web/public/widget.js` : le bouton pour les autres apps. `PiziChat.tsx` : ce qu'une app importe.
 - `web/app/member.server.ts` : qui peut ouvrir les pages.
 - `web/app/routes/` : une page par fichier. `chat.tsx` contient la liste des salons et reçoit le temps réel pour les autres.

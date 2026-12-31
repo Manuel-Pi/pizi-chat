@@ -6,7 +6,7 @@ import { z } from "zod"
 import { enterApp } from "./apps"
 import type { Member } from "./members"
 import { Audio, markAsRead, sendMessage, toMessageView, type MessageView } from "./messages"
-import { createRoom, openConversation, type Room } from "./rooms"
+import { createRoom, NewRoom, openConversation, type Room } from "./rooms"
 
 /** What the server sends to the browsers */
 export interface ServerEvents {
@@ -28,7 +28,7 @@ function isFromThisSite({ headers: { origin, host } }: IncomingMessage) {
 const getChannel = (appId: string, userId: string) => `${appId}:${userId}`
 
 /** The members at this moment, not the ones of the connection */
-export const getChannels = ({ appId, memberIds }: Room) => memberIds?.map(id => getChannel(appId, id)) ?? [appId]
+const getChannels = ({ appId, memberIds }: Room) => memberIds?.map(id => getChannel(appId, id)) ?? [appId]
 
 export function startRealtime(httpServer: HttpServer) {
     const io = new Server<any, ServerEvents, any, { member: Member }>(httpServer, {
@@ -82,8 +82,8 @@ export function startRealtime(httpServer: HttpServer) {
             io.to(getChannel(appId, member.id)).emit("read", roomId)
             return roomId
         })
-        listen("createRoom", z.object({ appId: z.string(), name: z.string(), memberIds: z.array(z.string()).optional() }), async ({ appId, name, memberIds }) => {
-            const room = await createRoom(member.id, appId, name, memberIds)
+        listen("createRoom", NewRoom, async newRoom => {
+            const room = await createRoom(member, newRoom)
             io.to(getChannels(room)).emit("rooms")
             return room.id
         })

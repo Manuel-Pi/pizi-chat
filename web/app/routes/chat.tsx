@@ -80,6 +80,17 @@ export default function Chat() {
     const totalUnread = Object.values(unread).reduce((total, count) => total + count, 0)
     useEffect(() => parent.postMessage({ unread: totalUnread }, "*"), [totalUnread])
 
+    // piziChatApi, from the app around this page: an app only changes its own rooms
+    useEffect(() => {
+        async function answer({ source, origin, data, ports: [port] }: MessageEvent) {
+            if(source !== parent || !port || !origin.includes(`//${onlyAppId}.`)) return
+            if(data.openRoom) navigate(`rooms/${data.openRoom}`)
+            port.postMessage(data.openRoom ?? await ask("createRoom", { ...data.createRoom, appId: onlyAppId }))
+        }
+        addEventListener("message", answer)
+        return () => removeEventListener("message", answer)
+    }, [onlyAppId, navigate])
+
     // Someone opened the chat for the first time
     const hasNewMember = appIds.some(appId => online[appId]?.some(id => !members.some(member => member.id === id && member.appIds.includes(appId))))
     useEffect(() => { if(hasNewMember) revalidate() }, [hasNewMember, revalidate])

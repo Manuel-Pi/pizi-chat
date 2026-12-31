@@ -33,7 +33,7 @@
                     </svg>
                     <span></span>
                 </button>`
-            const frame = root.querySelector("iframe")
+            const frame = this.frame = root.querySelector("iframe")
             frame.addEventListener("beforetoggle", () => {
                 this.load()
                 // Above the button, or under it if it is in a bar at the top
@@ -43,6 +43,7 @@
                 frame.style.bottom = isLow ? `${innerHeight - top + 12}px` : ""
             })
             frame.addEventListener("toggle", ({ newState }) => { if(newState === "open") frame.focus() })
+            this.ready = new Promise(resolve => { this.setReady = resolve })
         }
         connectedCallback() {
             addEventListener("message", this)
@@ -51,12 +52,31 @@
             else addEventListener("load", () => this.load(), { once: true })
         }
         disconnectedCallback() { removeEventListener("message", this) }
-        load() { this.shadowRoot.querySelector("iframe").src ||= `${chat}/apps/${appId}` }
+        load() { this.frame.src ||= `${chat}/apps/${appId}` }
         /** From chat.tsx */
         handleEvent({ source, data }) {
-            if(source !== this.shadowRoot.querySelector("iframe").contentWindow || typeof data?.unread !== "number") return
+            if(source !== this.frame.contentWindow || typeof data?.unread !== "number") return
+            this.setReady()
             this.shadowRoot.querySelector("span").textContent = data.unread > 99 ? "99+" : data.unread || ""
             this.shadowRoot.querySelector("button").ariaLabel = data.unread ? `Chat, ${data.unread} non lus` : "Chat"
+        }
+
+        // For piziChatApi: chat.tsx answers, once the user is connected
+        async ask(question) {
+            this.load()
+            await this.ready
+            const { port1, port2 } = new MessageChannel()
+            const answer = new Promise(resolve => { port1.onmessage = ({ data }) => resolve(data) })
+            this.frame.contentWindow.postMessage(question, chat, [port2])
+            const roomId = await answer
+            port1.close()
+            if(!roomId) throw new Error("pizi-chat: refused")
+            return roomId
+        }
+        createRoom(room) { return this.ask({ createRoom: room }) }
+        openRoom(roomId) {
+            this.frame.togglePopover(true)
+            return this.ask({ openRoom: roomId })
         }
     })
 }
