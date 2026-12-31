@@ -11,6 +11,9 @@
     "demo": "bunx --bun vite demo",
     "test": "bun check && bun run build && bun --env-file=.env.example test --parallel"
   },
+  "dependencies": {
+    "isbot": "^5"
+  },
   "peerDependencies": {
     "react": "^19.0.0"
   },
@@ -24,7 +27,6 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "express": "^5.3.0",
-    "isbot": "^5",
     "mongodb-memory-server": "^12.1.0",
     "pizi-react": "git+ssh://git@github.com/Manuel-Pi/pizi-react.git#v2.3.0",
     "pizi-server-utils": "git+ssh://git@github.com/Manuel-Pi/pizi-server-utils.git#v0.10.0",
@@ -36,8 +38,5 @@
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.6",
     "zod": "^4.6.7"
-  },
-  "dependencies": {
-    "isbot": "^5"
   }
 }

@@ -17,7 +17,6 @@
         "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
         "express": "^5.3.0",
-        "isbot": "^5",
         "mongodb-memory-server": "^12.1.0",
         "pizi-react": "git+ssh://git@github.com/Manuel-Pi/pizi-react.git#v2.3.0",
         "pizi-server-utils": "git+ssh://git@github.com/Manuel-Pi/pizi-server-utils.git#v0.10.0",
