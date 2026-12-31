@@ -54,6 +54,7 @@ test("a private message only goes to the members of the room", async () => {
 
 test("everybody receives a message of a public room, and reads it only once", async () => {
     const [adaSocket, bobSocket, eveSocket] = sockets
+    await Promise.all([next(bobSocket, "message"), ask(eveSocket, "join", "chat:everyone")])
     const countForEve = async () => countUnread((await MemberDbAdapter.findOne(eve.id))!, "chat:everyone")
     const received = Promise.all([next(bobSocket, "message"), next(eveSocket, "message")])
     await ask(adaSocket, "send", { roomId: "chat:everyone", content: "hello" })
@@ -65,6 +66,31 @@ test("everybody receives a message of a public room, and reads it only once", as
     await ask(eveSocket, "read", "chat:everyone")
     expect(await isRead).toBe("chat:everyone")
     expect(await countForEve()).toBe(0)
+})
+
+test("the others see who comes in a room, and all the pages leave a room that is closed", async () => {
+    const [adaSocket, bobSocket, eveSocket] = sockets
+    const adaPage = await open({ cookie: getCookie(ada) })
+    const roomId = (await ask(adaSocket, "createRoom", { appId: "chat", name: "Secret", memberIds: [bob.id] }))!
+    const isTold = Promise.all([next(adaSocket, "message"), next(eveSocket, "message")])
+    await ask(bobSocket, "join", roomId)
+    expect(await isTold).toEqual([expect.objectContaining({ roomId, authorId: bob.id, event: "joined" }), "nothing"])
+
+    const isLeft = Promise.all([next(bobSocket, "closed"), next(adaSocket, "closed"), next(adaSocket, "message")])
+    await ask(bobSocket, "leave", roomId)
+    expect(await isLeft).toEqual([false, "nothing", expect.objectContaining({ event: "left" })])
+
+    // The last one: nobody else must learn that this room existed
+    const isDeleted = Promise.all([adaPage, bobSocket, eveSocket].map(socket => next(socket, "closed")))
+    await ask(adaSocket, "leave", roomId)
+    expect(await isDeleted).toEqual([false, "nothing", "nothing"])
+    adaPage.close()
+
+    const publicId = (await ask(adaSocket, "createRoom", { appId: "chat", name: "Public" }))!
+    expect(await ask(eveSocket, "delete", publicId)).toBeNull()
+    const isClosed = next(eveSocket, "closed")
+    await ask(adaSocket, "delete", publicId)
+    expect(await isClosed).toBe(true)
 })
 
 test("in an app, nothing comes from the other apps", async () => {

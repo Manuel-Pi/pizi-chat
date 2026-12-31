@@ -11,14 +11,22 @@ export class Member extends Model({
     appIds: z.array(AppId)
 }, {
     secret: {
-        /** When they last read each room */
+        /** When they last read each room. For a public room, it also tells that they are in it */
         readAt: z.record(z.string(), z.date()).default({})
     }
 }) {}
 
 export const MemberDbAdapter = createDBAdapter(Member)
 
-/** Only this field: the member may read two rooms at the same time */
-export async function saveReadAt(userId: string, roomId: string) {
-    await mongoService.db!.collection("Members").updateOne({ id: userId }, { $set: { [`readAt.${roomId}`]: new Date() } })
-}
+// Only this field, without save(): the member may read two rooms at the same time
+const updateReadAt = (roomId: string, isKnown: boolean, filter: { id?: string }, change: "$set" | "$unset") =>
+    mongoService.db!.collection("Members").updateMany({ ...filter, [`readAt.${roomId}`]: { $exists: isKnown } }, { [change]: { [`readAt.${roomId}`]: new Date() } })
+
+/** Returns true only the first time, even if they open the room in two pages at once */
+export const startReading = async (id: string, roomId: string) => (await updateReadAt(roomId, false, { id }, "$set")).modifiedCount > 0
+
+/** Nothing if they have left the room: another page may still show it */
+export const saveReadAt = (id: string, roomId: string) => updateReadAt(roomId, true, { id }, "$set")
+
+/** For this member, or for everybody. Returns whether someone was in the room */
+export const stopReading = async (roomId: string, filter: { id?: string } = {}) => (await updateReadAt(roomId, true, filter, "$unset")).modifiedCount > 0

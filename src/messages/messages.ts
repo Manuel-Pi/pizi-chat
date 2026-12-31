@@ -9,6 +9,8 @@ export class Message extends Model({
     authorId: z.uuid(),
     /** A voice message has none: its sound is in Audios, with the same id */
     text: z.string().trim().min(1).max(2000).optional(),
+    /** Not written by the author: they came in the room, or left it. See membership.ts */
+    event: z.enum(["joined", "left"]).optional(),
     sentAt: z.date().default(() => new Date())
 }) {}
 
@@ -25,7 +27,7 @@ type Audio = z.infer<typeof Audio>
 const getAudios = () => mongoService.db!.collection<Audio & { _id: string }>("Audios", { promoteBuffers: true })
 
 /** What the browser receives, from a page or from Socket.io, which has no dates */
-export const toMessageView = ({ id, roomId, authorId, text, sentAt }: Message) => ({ id, roomId, authorId, text, sentAt: sentAt.getTime() })
+export const toMessageView = ({ id, roomId, authorId, text, event, sentAt }: Message) => ({ id, roomId, authorId, text, event, sentAt: sentAt.getTime() })
 export type MessageView = ReturnType<typeof toMessageView>
 
 export async function sendMessage(member: Member, roomId: string, content: string | Audio) {
@@ -59,11 +61,18 @@ export async function markAsRead(member: Member, roomId: string) {
     return room
 }
 
+/** With their sounds */
+export async function deleteMessages(roomId: string) {
+    const audios = await MessageDbAdapter.find({ roomId, text: null, event: null } as object)
+    await getAudios().deleteMany({ _id: { $in: audios.map(({ id }) => id) } })
+    await MessageDbAdapter.deleteMany({ roomId })
+}
+
 export const MAX_UNREAD = 100
 
 /** Stops at MAX_UNREAD. For a room that this member can see */
 export function countUnread({ id, readAt }: Member, roomId: string) {
     return mongoService.db!.collection("Messages").countDocuments({
-        roomId, authorId: { $ne: id }, sentAt: { $gt: readAt[roomId] ?? new Date(0) }
+        roomId, event: null, authorId: { $ne: id }, sentAt: { $gt: readAt[roomId] ?? new Date(0) }
     }, { limit: MAX_UNREAD })
 }
