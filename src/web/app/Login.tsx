@@ -1,6 +1,6 @@
 import { useEffect } from "react"
 import { useRevalidator } from "react-router"
-import { Button } from "pizi-react"
+import { Button, TitleScreen } from "pizi-react"
 import { APP_NAME } from "./appName"
 
 interface LoginProps {
@@ -19,10 +19,11 @@ export function Login({ message, returnTo, target }: LoginProps) {
         return () => document.removeEventListener("visibilitychange", onChange)
     }, [revalidate])
 
-    return <main className="mx-auto max-w-80 p-4">
+    return <TitleScreen name={APP_NAME} src="/icon.svg">
         <title>{APP_NAME}</title>
-        <h1>{APP_NAME}</h1>
-        <p>{message}</p>
-        <Button className="no-underline" nativeButton={false} render={<a href={`/auth/login?${new URLSearchParams({ returnTo })}`} target={target}/>}>Se connecter</Button>
-    </main>
+        <div className="flex flex-col items-center p-4 text-center">
+            <h1 className="text-xl text-foreground">{message}</h1>
+            <Button className="mt-4 no-underline" nativeButton={false} render={<a href={`/auth/login?${new URLSearchParams({ returnTo })}`} target={target}/>}>Se connecter</Button>
+        </div>
+    </TitleScreen>
 }
