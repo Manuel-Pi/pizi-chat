@@ -129,7 +129,8 @@ test("a voice message can be recorded, then heard by the others", async () => {
     await adaView.click("[aria-label='Envoyer le message vocal']", { timeout: 3000 })
     // The form comes back
     await waitFor(adaView, "!document.querySelector('[role=timer]')")
-    await waitFor(bobView, "document.querySelector('audio')?.duration >= 1")
+    // Not 1: the microphone can start a little after the timer
+    await waitFor(bobView, "document.querySelector('audio')?.duration > 0.5")
 
     const path = await bobView.evaluate("document.querySelector('audio').getAttribute('src')")
     const get = (headers: HeadersInit) => fetch(`http://localhost:${port}${path}`, { headers })
