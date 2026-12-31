@@ -4,6 +4,8 @@ import { Message, MessageDbAdapter } from "../src/messages/messages"
 import { createRoom, openConversation } from "../src/rooms/rooms"
 import { getCookie } from "./getCookie"
 
+/** Nothing listens there: the one of the developer would refuse the sessions of these users */
+const loginServerUrl = "http://localhost:1"
 const [ada, bob] = ["Ada", "Bob"].map(username => new Member({ username, appIds: [] }))
 let port: number
 let serverUrl: string
@@ -19,7 +21,7 @@ beforeAll(async () => {
     port = getFreePort()
     serverUrl = `http://chat.pizi.localhost:${port}`
     server = Bun.spawn(["bun", "src/server.ts"], {
-        env: { ...process.env, NODE_ENV: "production", LOG_LEVEL: "error", PORT: String(port), SERVER_URL: serverUrl, OAUTH_REDIRECT_URIS: JSON.stringify([`${serverUrl}/auth/authorizeCallback`]) },
+        env: { ...process.env, NODE_ENV: "production", LOG_LEVEL: "error", PORT: String(port), SERVER_URL: serverUrl, OAUTH_SERVER_URL: loginServerUrl, OAUTH_REDIRECT_URIS: JSON.stringify([`${serverUrl}/auth/authorizeCallback`]) },
         stdout: "inherit",
         stderr: "inherit"
     })
@@ -89,7 +91,7 @@ async function getLoginUrl(dest: "document" | "iframe") {
 
 test("someone who is not connected goes to the login server, which shows nothing in an iframe", async () => {
     const url = await getLoginUrl("document")
-    expect(url.origin).toBe(process.env.OAUTH_SERVER_URL)
+    expect(url.origin).toBe(loginServerUrl)
     expect(url.searchParams.has("prompt")).toBe(false)
     expect((await getLoginUrl("iframe")).searchParams.get("prompt")).toBe("none")
     // Without a page to come back to, it must not invent one
