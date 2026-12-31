@@ -107,7 +107,12 @@ test("two members talk to each other", async () => {
     await send(bobView, "Salut")
     await waitForText(adaView, "Salut", "[role=log]")
 
-    // A conversation: Ada sees it come, and it is still there after a reload
+    // A conversation: Ada sees it come, even if its message is faster than her list, and it is still there after a reload
+    await adaView.evaluate(`(globalThis.fetch = (fetch => async (...args) => {
+        const answer = await fetch(...args)
+        await new Promise(resolve => setTimeout(resolve, 1000))
+        return answer
+    })(fetch), 0)`)
     await bobView.click("section li button", { timeout: 3000 })
     await waitForText(bobView, "Ada", "h1")
     await send(bobView, "En privé")

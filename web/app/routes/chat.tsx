@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from "react"
+import { Fragment, useCallback, useEffect, useRef, useState } from "react"
 import { Link, NavLink, Outlet, useLoaderData, useMatch, useNavigate, useParams, useResolvedPath, useRevalidator, type LoaderFunctionArgs } from "react-router"
 import { faLock } from "@fortawesome/free-solid-svg-icons/faLock"
 import { faPlus } from "@fortawesome/free-solid-svg-icons/faPlus"
@@ -49,13 +49,23 @@ export default function Chat() {
     // A new one, opened in another page: the server must know it to send its messages
     const appKey = appIds.join()
 
-    useEffect(() => setUnread(getUnread(rooms)), [rooms])
+    const isLoading = useRef(false)
+    const load = useCallback(() => {
+        isLoading.current = true
+        revalidate()
+    }, [revalidate])
+    useEffect(() => {
+        isLoading.current = false
+        setUnread(getUnread(rooms))
+    }, [rooms])
 
     useEffect(() => {
+        // The list on its way may be older than this event: it would put the old numbers back
+        const loadAgain = () => { if(isLoading.current) load() }
         socket.on("connect", () => {
             setOffline(false)
             // What came between the loader and the connection, or while it was lost
-            revalidate()
+            load()
         })
         socket.on("disconnect", () => {
             setOffline(true)
@@ -63,18 +73,23 @@ export default function Chat() {
             if(!socket.active) socket.connect()
         })
         // The server refused: the session is closed, and the loader goes to the login page
-        socket.on("connect_error", () => { if(!socket.active) revalidate() })
-        socket.on("rooms", revalidate)
+        socket.on("connect_error", () => { if(!socket.active) load() })
+        socket.on("rooms", load)
         socket.on("online", (appId, userIds) => setOnline(online => ({ ...online, [appId]: userIds })))
-        socket.on("read", roomId => setUnread(unread => ({ ...unread, [roomId]: 0 })))
+        socket.on("read", roomId => {
+            setUnread(unread => ({ ...unread, [roomId]: 0 }))
+            loadAgain()
+        })
         socket.on("message", message => {
             setReceived(received => [...received, message])
-            if(message.authorId !== myId) setUnread(unread => ({ ...unread, [message.roomId]: (unread[message.roomId] ?? 0) + 1 }))
+            if(message.authorId === myId) return
+            setUnread(unread => ({ ...unread, [message.roomId]: (unread[message.roomId] ?? 0) + 1 }))
+            loadAgain()
         })
         socket.auth = { appId: onlyAppId }
         socket.connect()
         return () => { socket.off().disconnect() }
-    }, [myId, onlyAppId, appKey, revalidate])
+    }, [myId, onlyAppId, appKey, load])
 
     // For the button of widget.js, in the app that shows this page
     const totalUnread = Object.values(unread).reduce((total, count) => total + count, 0)
@@ -93,7 +108,7 @@ export default function Chat() {
 
     // Someone opened the chat for the first time
     const hasNewMember = appIds.some(appId => online[appId]?.some(id => !members.some(member => member.id === id && member.appIds.includes(appId))))
-    useEffect(() => { if(hasNewMember) revalidate() }, [hasNewMember, revalidate])
+    useEffect(() => { if(hasNewMember) load() }, [hasNewMember, load])
 
     async function openConversation(appId: string, memberId: string) {
         const roomId = await ask("openConversation", { appId, memberId })
