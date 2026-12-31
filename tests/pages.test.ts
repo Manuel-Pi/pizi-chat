@@ -135,6 +135,8 @@ test("two members talk to each other", async () => {
     })(fetch), 0)`)
     await bobView.click("[aria-label=Membres]", { timeout: 3000 })
     await waitForText(bobView, "Adaen ligneBob (moi)en ligne", "[role=menu]")
+    // He has just sent a message: the empty field is not an error
+    expect(await bobView.evaluate("document.querySelector('[name=text]').ariaInvalid")).toBeNull()
     await bobView.click("[role=menuitem]", { timeout: 3000 })
     await waitForText(bobView, "Ada", "h1")
     await send(bobView, "En privé")

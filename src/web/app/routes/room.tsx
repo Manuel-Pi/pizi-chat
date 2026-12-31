@@ -79,9 +79,12 @@ function MessageForm({ roomId }: { roomId: string }) {
     async function send(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
         const form = event.currentTarget
+        const content = String(new FormData(form).get("text")).trim()
+        // Not "required": the field is empty after each message, and would show an error at the next click elsewhere
+        if(!content) return
         setSending(true)
         // If it failed, the text stays there
-        if(await ask("send", { roomId, content: new FormData(form).get("text") })) form.reset()
+        if(await ask("send", { roomId, content })) form.reset()
         setSending(false)
     }
 
@@ -89,7 +92,7 @@ function MessageForm({ roomId }: { roomId: string }) {
         {isRecording && <AudioRecorder roomId={roomId} onEnd={() => setRecording(false)}/>}
         {/* Hidden, to keep the text. While the button is disabled, Enter does not send it a second time */}
         <form onSubmit={send} hidden={isRecording} className="flex items-end gap-2 border-t border-tertiary/30 p-4">
-            <TextInput label="Votre message" name="text" required maxLength={2000} autoComplete="off" className="max-w-none grow"/>
+            <TextInput label="Votre message" name="text" maxLength={2000} autoComplete="off" className="max-w-none grow"/>
             <Button type="button" appearance="border" icon={faMicrophone} aria-label="Enregistrer un message vocal" onClick={() => setRecording(true)}/>
             <Button type="submit" disabled={isSending} icon={faPaperPlane} aria-label="Envoyer"/>
         </form>
