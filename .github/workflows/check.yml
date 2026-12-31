@@ -1,0 +1,44 @@
+# Checks each pull request, and `master`
+name: Check
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+
+      # Three private repositories that the default token cannot read, each with its own key: GitHub refuses the same key twice.
+      # Bun tries HTTPS first: the redirection makes it use the key.
+      - name: Install, with access to our private repositories
+        env:
+          PIZI_SERVER_UTILS_DEPLOY_KEY: ${{ secrets.PIZI_SERVER_UTILS_DEPLOY_KEY }}
+          PIZI_UTILS_DEPLOY_KEY: ${{ secrets.PIZI_UTILS_DEPLOY_KEY }}
+          PIZI_ENTITY_DEPLOY_KEY: ${{ secrets.PIZI_ENTITY_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          umask 077
+          echo "$PIZI_SERVER_UTILS_DEPLOY_KEY" > ~/.ssh/pizi-server-utils
+          echo "$PIZI_UTILS_DEPLOY_KEY" > ~/.ssh/pizi-utils
+          echo "$PIZI_ENTITY_DEPLOY_KEY" > ~/.ssh/pizi-entity
+          for repo in pizi-server-utils pizi-utils pizi-entity; do
+            printf "Host $repo\n  HostName github.com\n  IdentityFile ~/.ssh/$repo\n  IdentitiesOnly yes\n  StrictHostKeyChecking accept-new\n" >> ~/.ssh/config
+            git config --global url."ssh://git@$repo/Manuel-Pi/$repo".insteadOf "https://github.com/Manuel-Pi/$repo"
+          done
+          bun install --frozen-lockfile
+          rm ~/.ssh/pizi-server-utils ~/.ssh/pizi-utils ~/.ssh/pizi-entity
+
+      - name: Download MongoDB before the tests, to stay within their timeout
+        run: bun node_modules/mongodb-memory-server/postinstall.js
+      - run: bun run test
