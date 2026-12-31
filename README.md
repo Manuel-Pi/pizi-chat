@@ -156,6 +156,7 @@ En local, c'est pareil : `chat.pizi.localhost` et `wars.pizi.localhost`.
 - Une conversation à deux est un salon privé sans nom. Il n'y en a qu'une pour deux personnes dans chaque app.
 - Le chat propose d'inviter ceux qui l'ont déjà ouvert dans cette app. Avec `piziChatApi`, on peut inviter n'importe quel compte.
 - L'adresse du chat a aussi ses propres salons, sous le nom `chat`.
+- Elle a une barre et un accueil, que la petite fenêtre des apps n'a pas. Ses chiffres ne comptent que les salons qu'on peut voir : une app ou un salon privé où on n'est pas n'y apparaît jamais.
 - Un message vocal dure deux minutes au plus, et prend environ 250 Ko par minute dans la base.
 
 ## Où est quoi
@@ -169,4 +170,4 @@ Dans `src/`, un dossier par domaine :
 - `database/` : la connexion à la base.
 - `web/public/widget.js` : le bouton pour les autres apps. `widget/PiziChat.tsx` : ce qu'une app importe.
 - `web/app/member.server.ts` : qui peut ouvrir les pages.
-- `web/app/routes/` : une page par fichier. `chat.tsx` contient la liste des salons et reçoit le temps réel pour les autres.
+- `web/app/routes/` : une page par fichier. `chat.tsx` contient la barre et la liste des salons, et reçoit le temps réel pour les autres. `home.tsx` est l'accueil de l'adresse du chat, `welcome.tsx` celui de la petite fenêtre.

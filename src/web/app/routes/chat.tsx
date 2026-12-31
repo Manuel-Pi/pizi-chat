@@ -1,10 +1,12 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react"
 import { Link, Outlet, useLoaderData, useMatch, useNavigate, useParams, useResolvedPath, useRevalidator, type LoaderFunctionArgs } from "react-router"
+import { faHouse } from "@fortawesome/free-solid-svg-icons/faHouse"
 import { faPlus } from "@fortawesome/free-solid-svg-icons/faPlus"
-import { Button, showAlert } from "pizi-react"
+import { Button, MenuApp, showAlert } from "pizi-react"
 import { MemberDbAdapter } from "../../../members/members"
 import { countUnread, MAX_UNREAD, type MessageView } from "../../../messages/messages"
 import { findRooms } from "../../../rooms/rooms"
+import { APP_NAME } from "../appName"
 import { memberContext, requireMember } from "../member.server"
 import { RoomList } from "../RoomList"
 import { ask, socket } from "../socket.client"
@@ -19,6 +21,7 @@ export async function loader({ context }: LoaderFunctionArgs) {
     const usernames = new Map(members.map(({ id, username }) => [id, username]))
     return {
         myId: me.id,
+        username: me.username,
         appIds: me.appIds,
         members: members.map(({ id, username, appIds }) => ({ id, username, appIds })),
         rooms: await Promise.all(rooms.map(async ({ id, appId, name, creatorId, memberIds: privateIds }) => {
@@ -42,12 +45,17 @@ export async function loader({ context }: LoaderFunctionArgs) {
     }
 }
 
+const LINKS = [
+    { to: "/", title: "Accueil", icon: faHouse },
+    { to: "/rooms/new?app=chat", title: "Nouveau salon", icon: faPlus }
+]
+
 /** Only for the rooms where the user is */
 const getUnread = (rooms: ChatContext["rooms"]): Record<string, number> => Object.fromEntries(rooms.filter(({ isMember }) => isMember).map(({ id, unread }) => [id, unread]))
 
 export default function Chat() {
     const data = useLoaderData<typeof loader>()
-    const { myId, appIds, members, rooms, maxUnread } = data
+    const { myId, username, appIds, members, rooms, maxUnread } = data
     const [received, setReceived] = useState<MessageView[]>([])
     const [unread, setUnread] = useState(() => getUnread(rooms))
     const [online, setOnline] = useState<Record<string, string[]>>({})
@@ -55,7 +63,7 @@ export default function Chat() {
     const { revalidate } = useRevalidator()
     const navigate = useNavigate()
     const { appId: onlyAppId } = useParams()
-    const isWelcome = useMatch(useResolvedPath(".").pathname)
+    const isHome = useMatch(useResolvedPath(".").pathname)
     // A new one, opened in another page: the server must know it to send its messages
     const appKey = appIds.join()
 
@@ -128,8 +136,11 @@ export default function Chat() {
     const hasNewMember = appIds.some(appId => online[appId]?.some(id => !members.some(member => member.id === id && member.appIds.includes(appId))))
     useEffect(() => { if(hasNewMember) load() }, [hasNewMember, load])
 
-    return <div className="flex h-dvh">
-        <aside className={`${isWelcome ? "flex" : "hidden md:flex"} w-full flex-col gap-4 overflow-y-auto border-tertiary/30 p-4 md:w-72 md:shrink-0 md:border-r [&_ul]:m-0 [&_ul]:list-none [&_ul]:p-0`}>
+    // "relative" where it scrolls: without it, the "sr-only" texts make the whole page scroll too.
+    // MenuApp already has a <main>
+    const Main = onlyAppId ? "main" : "div"
+    const page = <div className={`flex ${onlyAppId ? "h-dvh" : isHome ? "flex-col-reverse md:h-[calc(100dvh-3rem)] md:flex-row" : "h-[calc(100dvh-3rem)]"}`}>
+        <aside className={`${isHome ? "flex" : "hidden md:flex"} relative w-full flex-col gap-4 overflow-y-auto border-tertiary/30 p-4 md:w-72 md:shrink-0 md:border-r [&_ul]:m-0 [&_ul]:list-none [&_ul]:p-0`}>
             {appIds.map(appId => <Fragment key={appId}>
                 {appIds.length > 1 && <h4 className="capitalize">{appId}</h4>}
                 <nav aria-label={`Salons ${appId}`}>
@@ -140,11 +151,14 @@ export default function Chat() {
                     <RoomList myId={myId} maxUnread={maxUnread} unread={unread} rooms={rooms.filter(room => room.appId === appId)} online={online[appId] ?? []}/>
                 </nav>
             </Fragment>)}
-            <p className="mt-auto mb-0 truncate text-sm text-muted">Connecté : {members.find(({ id }) => id === myId)?.username}</p>
+            {onlyAppId && <p className="mt-auto mb-0 truncate text-sm text-muted">Connecté : {username}</p>}
         </aside>
-        <main className={`${isWelcome ? "hidden md:flex" : "flex"} min-w-0 grow flex-col`}>
+        <Main className={`${isHome && onlyAppId ? "hidden md:flex" : "flex"} relative min-w-0 grow flex-col ${isHome ? "md:overflow-y-auto" : ""}`}>
             {isOffline && <p role="status" className="m-0 bg-warn p-1 text-center text-secondary">Connexion perdue. Nouvel essai…</p>}
-            <Outlet context={{ ...data, received, online } satisfies ChatContext}/>
-        </main>
+            <Outlet context={{ ...data, received, online, unread, totalUnread } satisfies ChatContext}/>
+        </Main>
     </div>
+    // No bar in the small window of an app, which has its own
+    if(onlyAppId) return page
+    return <MenuApp logo={<img src="/icon.svg" alt="Accueil" className="size-8"/>} title={APP_NAME} user={username} links={LINKS}>{page}</MenuApp>
 }

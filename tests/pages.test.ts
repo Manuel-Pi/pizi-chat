@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test"
 import { Member } from "../src/members/members"
+import { Message, MessageDbAdapter } from "../src/messages/messages"
+import { createRoom, openConversation } from "../src/rooms/rooms"
 import { getCookie } from "./getCookie"
 
 const [ada, bob] = ["Ada", "Bob"].map(username => new Member({ username, appIds: [] }))
@@ -253,6 +255,36 @@ test("an app creates and opens its rooms with piziChatApi, but not the ones of a
 
     await zoeView.navigate(`http://demo.pizi.localhost:${app.port}/`)
     expect(await zoeView.evaluate(`Promise.race([api.createRoom({ name: "Pirate" }), new Promise(resolve => setTimeout(resolve, 2000, "no answer"))])`)).toBe("no answer")
+}, 30_000)
+
+test("the home only counts what the member can see, and an app does not have it", async () => {
+    const [lea, max] = ["Lea", "Max"].map(username => new Member({ username, appIds: ["chat"] }))
+    const leaView = await open(lea, "/")
+    const maxView = await open(max, "/")
+    const secret = await createRoom(max, { appId: "chat", name: "Secret", memberIds: [ada.id] })
+    for(let n = 0; n < 40; n++) await MessageDbAdapter.save(new Message({ roomId: secret.id, authorId: ada.id, text: "Chut" }))
+    const conversation = await openConversation(max.id, "chat", lea.id)
+    await MessageDbAdapter.save(new Message({ roomId: conversation.id, authorId: max.id, text: "Coucou" }))
+
+    const read = (view: Bun.WebView) => view.evaluate(`({ rooms: document.querySelector("ol").textContent, today: Number(document.querySelector("[type=range]").ariaValueText.split(" : ")[1]) })`) as Promise<{ rooms: string, today: number }>
+    await maxView.reload()
+    await waitForText(maxView, "Secret40 messages", "ol")
+    await leaView.reload()
+    await waitForText(leaView, "Max1 messages", "ol")
+    const [forMax, forLea] = [await read(maxView), await read(leaView)]
+    expect(forLea.rooms).not.toContain("Secret")
+    expect(forLea.today).toBe(forMax.today - 40)
+
+    // The bar, then the number that opens the room with the new message
+    await waitForText(leaView, "pizi-chat", "header")
+    await waitForText(leaView, "Lea", "header")
+    await waitForText(leaView, "1Messages non lus", ".grid > a")
+    await leaView.click(".grid > a", { timeout: 3000 })
+    await waitForText(leaView, "Coucou", "[role=log]")
+
+    await leaView.navigate(`http://lea.pizi.localhost:${port}/apps/wars`)
+    await waitForText(leaView, "Choisissez un salon.", "main")
+    expect(await leaView.evaluate("document.querySelector('header, ol')")).toBeNull()
 }, 30_000)
 
 test("a wrong address gives a 404, and not the messages", async () => {
